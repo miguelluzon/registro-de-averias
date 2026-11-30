@@ -62,6 +62,9 @@ dialog::backdrop{background:rgba(10,20,28,.55)}dialog p{margin:0 0 4px;font-size
 #s-n.on,#ps-n.on{border-color:var(--pen);box-shadow:inset 0 -4px var(--pen)}#s-r.on,#ps-r.on{border-color:var(--ok);box-shadow:inset 0 -4px var(--ok)}
 .clock{margin-left:auto;text-align:right;font-size:.82rem;color:var(--mut);line-height:1.25;white-space:nowrap}.clock b{display:block;color:var(--ink);font-size:1.15rem}.brand>div:nth-child(2){min-width:0}
 .eqadd{display:flex;gap:8px}.eqadd input{margin:0}.eql{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.eql li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:6px 6px 6px 12px;font-weight:600}.eql .btn{padding:4px 10px;color:var(--bad)}.eql .mut{font-weight:400}
+.rec.baja{border-left-color:var(--mut)}.rec.baja .badge{background:var(--bg);color:var(--mut);border:1px solid var(--ln)}
+.bjo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;background:var(--bg);border:1px dashed var(--ln);border-radius:6px}.bjo[hidden]{display:none}.bjo span{font-size:.85rem;color:var(--mut);margin-right:4px}
+.seg3{grid-template-columns:repeat(3,1fr)}#s-b.on{border-color:var(--mut);box-shadow:inset 0 -4px var(--mut)}.dots i.b,.leg i.b{background:var(--mut)}
 summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .lg{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}.lg[hidden]{display:none}.lg .card{width:100%;max-width:380px;margin:0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -97,10 +100,10 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 </form></section>
 
 <section id="t-his" class="tab">
-<div class="bar2"><input id="h-q" type="search" placeholder="Buscar por equipo, etiqueta, nº de serie, persona…"><select id="h-est"><option value="">Todas</option><option value="P">No reparadas</option><option value="R">Reparadas</option></select></div>
+<div class="bar2"><input id="h-q" type="search" placeholder="Buscar por equipo, etiqueta, nº de serie, persona…"><select id="h-est"><option value="">Todas</option><option value="P">No reparadas</option><option value="R">Reparadas</option><option value="B">De baja</option></select></div>
 <p class="res" id="hres"></p><div id="list"></div></section>
 
-<section id="t-est" class="tab"><div class="seg"><button id="s-n" data-s="N" class="on">No reparados<b id="cn">0</b></button><button id="s-r" data-s="R">Reparados<b id="cr">0</b></button></div><div id="est-list"></div></section>
+<section id="t-est" class="tab"><div class="seg seg3"><button id="s-n" data-s="N" class="on">No reparados<b id="cn">0</b></button><button id="s-r" data-s="R">Reparados<b id="cr">0</b></button><button id="s-b" data-s="B">De baja<b id="cb">0</b></button></div><div id="est-list"></div></section>
 <section id="t-cal" class="tab"><div class="card" id="calbox"></div><div id="cal-list"></div></section>
 <section id="t-pre" class="tab">
 <details id="pdet" class="card"><summary id="psum">Nuevo préstamo</summary><form id="pf">
@@ -131,13 +134,13 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const pad=n=>String(n).padStart(2,'0');
 const now=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 const fmt=f=>new Date(f).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
-const done=i=>i.estado==='Reparado';
+const done=i=>i.estado==='Reparado',isBaja=i=>i.estado==='Baja',pend=i=>!done(i)&&!isBaja(i),BAJA={piezas:'Para piezas',tirar:'Para tirar'};
 const wait=i=>{const d=Math.floor((Date.now()-new Date(i.fecha))/864e5);return d<1?'desde hoy':d===1?'1 día':d+' días'};
 let db,items=[],editId=null,tt,cm=new Date(new Date().getFullYear(),new Date().getMonth(),1),selDay=null;
 const toast=(m,ms=2200)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)};
 addEventListener('error',e=>toast('Error: '+e.message,8000));addEventListener('unhandledrejection',e=>toast('Error: '+(e.reason&&(e.reason.code||e.reason.message)||e.reason),8000));
 const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dmsg').textContent=m;d.showModal();$('#dyes').onclick=()=>{d.close();r(true)};$('#dno').onclick=()=>{d.close();r(false)};d.oncancel=()=>r(false)});
-function sub(){const pe=items.filter(i=>!done(i)).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${np} equipos prestados`}
+function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${np} equipos prestados`}
 function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}`}
 tick();setInterval(tick,15000);
 function onData(a){items=a.sort((x,y)=>y.fecha.localeCompare(x.fecha)||y.num-x.num);render()}
@@ -164,31 +167,32 @@ $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
   else{n++;nums.push(await put({...f,estado:'Pendiente',equipo:eqs[k].n,etiqueta:eqs[k].e,num:n}))}}
  toast(nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();};
 $('#cancel').onclick=resetForm;
-function card(i){return `<article class="rec ${done(i)?'ok':''}"><div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${done(i)?'Reparado':'No reparado'}</span></div>
-<dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>${done(i)?'':`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`}<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}</dl>
+function card(i){return `<article class="rec ${isBaja(i)?'baja':done(i)?'ok':''}"><div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${isBaja(i)?'De baja':done(i)?'Reparado':'No reparado'}</span></div>
+<dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
 <p>${esc(i.motivo)}</p>${i.sol?`<dl class="dl"><dt>Solución</dt><dd>${esc(i.sol)}</dd></dl>`:''}${i.rep?`<dl class="dl"><dt>Repuestos</dt><dd>${esc(i.rep)}</dd></dl>`:''}
-<div class="acts">${done(i)?`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn ok" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button><button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div></article>`}
+<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn ok" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
+${isBaja(i)?'':`<div class="bjo" hidden><span>Dar de baja como:</span><button class="btn" data-a="baja" data-t="piezas" data-id="${i.id}">Para piezas</button><button class="btn" data-a="baja" data-t="tirar" data-id="${i.id}">Para tirar</button></div>`}</article>`}
 function render(){
  sub();
  $('#dl-eq').innerHTML=[...new Set(items.map(i=>i.equipo))].map(x=>`<option value="${esc(x)}">`).join('');
  const q=$('#h-q').value.toLowerCase().trim(),es=$('#h-est').value;
- const l=items.filter(i=>(!es||(es==='R')===done(i))&&(!q||[i.num,i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
+ const l=items.filter(i=>(!es||es===(isBaja(i)?'B':done(i)?'R':'P'))&&(!q||[i.num,i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
  $('#hres').textContent=`${l.length} ${l.length===1?'resultado':'resultados'}`;
  $('#list').innerHTML=l.map(card).join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
  est();cal();stats();}
 $('#h-q').oninput=render;$('#h-est').onchange=render;
 let estSel='N';
-function est(){const n=items.filter(i=>!done(i)),r=items.filter(done);$('#cn').textContent=n.length;$('#cr').textContent=r.length;
- $('#s-n').classList.toggle('on',estSel==='N');$('#s-r').classList.toggle('on',estSel==='R');
- const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):[...r].sort((a,b)=>(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha));
- $('#est-list').innerHTML=l.map(card).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':'Todavía no hay equipos reparados.'}</div>`}
+function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja);$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
+ ['n','r','b'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
+ const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
+ $('#est-list').innerHTML=l.map(card).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est()}};
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10),by={};
  items.forEach(i=>{const d=i.fecha.slice(0,10);(by[d]=by[d]||[]).push(i)});
  let h=`<div class="calh"><button class="btn" data-c="-1" aria-label="Mes anterior">‹</button><b>${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="btn" data-c="1" aria-label="Mes siguiente">›</button></div><div class="cal">`+['L','M','X','J','V','S','D'].map(d=>`<div class="dw">${d}</div>`).join('')+'<div></div>'.repeat(first);
- for(let d=1;d<=dim;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`,l=by[k]||[],p=l.filter(x=>!done(x)).length,r=l.length-p;
-  h+=`<button class="day${k===today?' today':''}${k===selDay?' sel':''}" data-d="${k}" aria-label="${d}, ${l.length} averías">${d}${l.length?`<span class="dots">${p?'<i></i>':''}${r?'<i class="r"></i>':''}</span>`:''}</button>`}
- $('#calbox').innerHTML=h+`</div><p class="leg"><span><i></i>No reparado</span><span><i class="r"></i>Reparado</span></p>`;
+ for(let d=1;d<=dim;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`,l=by[k]||[],p=l.filter(pend).length,r=l.filter(done).length,bj=l.filter(isBaja).length;
+  h+=`<button class="day${k===today?' today':''}${k===selDay?' sel':''}" data-d="${k}" aria-label="${d}, ${l.length} averías">${d}${l.length?`<span class="dots">${p?'<i></i>':''}${r?'<i class="r"></i>':''}${bj?'<i class="b"></i>':''}</span>`:''}</button>`}
+ $('#calbox').innerHTML=h+`</div><p class="leg"><span><i></i>No reparado</span><span><i class="r"></i>Reparado</span><span><i class="b"></i>De baja</span></p>`;
  const s=selDay&&(by[selDay]||[]);
  $('#cal-list').innerHTML=selDay?(`<p class="res">${new Date(selDay+'T12:00').toLocaleDateString('es-ES',{dateStyle:'full'})}: ${s.length} ${s.length===1?'avería':'averías'}</p>`+[...s].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(card).join('')):'<p class="res">Toca un día para ver sus averías.</p>'}
 $('#t-cal').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
@@ -198,7 +202,7 @@ function bars(map,ord){let e=Object.entries(map);e=ord?e.sort().slice(-6):e.sort
  return e.map(([k,v])=>`<div class="bar"><span title="${esc(k)}">${esc(k)}</span><i style="width:${v/m*100}%"></i><b>${v}</b></div>`).join('')||'<p class="sub">Sin datos todavía.</p>'}
 function stats(){const c=f=>items.reduce((m,i)=>{const k=f(i);if(k)m[k]=(m[k]||0)+1;return m},{});
  const rp=items.filter(i=>done(i)&&i.fechaRep),av=rp.length?rp.reduce((s,i)=>s+(new Date(i.fechaRep)-new Date(i.fecha))/864e5,0)/rp.length:null;
- $('#t-sta').innerHTML=`<div class="k"><div><b>${items.length}</b>Averías</div><div><b>${items.filter(i=>!done(i)).length}</b>No reparadas</div><div><b>${items.filter(done).length}</b>Reparadas</div><div><b>${av===null?'-':av.toFixed(1).replace('.',',')+' d'}</b>Tiempo medio hasta reparar</div></div>
+ $('#t-sta').innerHTML=`<div class="k"><div><b>${items.length}</b>Averías</div><div><b>${items.filter(pend).length}</b>No reparadas</div><div><b>${items.filter(done).length}</b>Reparadas</div><div><b>${items.filter(isBaja).length}</b>De baja</div><div><b>${av===null?'-':av.toFixed(1).replace('.',',')+' d'}</b>Tiempo medio hasta reparar</div></div>
  <div class="card"><h2>Equipos con más averías</h2>${bars(c(i=>i.equipo))}</div>
  <div class="card"><h2>Quién trae más equipos</h2>${bars(c(i=>i.persona))}</div>
  <div class="card"><h2>Últimos 6 meses</h2>${bars(c(i=>i.fecha.slice(0,7)),1)}</div>`}
@@ -208,13 +212,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='rep'&&await ask(`¿Marcar la avería #${i.num} (${i.equipo}) como reparada?`)){await put({...i,estado:'Reparado',fechaRep:now()});toast('Marcada como reparada')}
  if(a==='reo'&&await ask(`¿Volver a abrir la avería #${i.num}?`)){const o={...i,estado:'Pendiente'};delete o.fechaRep;await put(o)}
  if(a==='del'&&await ask(`¿Borrar la avería #${i.num}? Se borrará para todo el equipo.`))DB.del(id);
+ if(a==='bj'){const pn=b.closest('.rec').querySelector('.bjo');pn.hidden=!pn.hidden;b.setAttribute('aria-expanded',String(!pn.hidden))}
+ if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
+ if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;await put(o)}
  if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[{n:i.equipo,e:i.etiqueta||''}];eqRender();$('#f-equipo').value='';
   $('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
 const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()};
 const day=()=>now().slice(0,10);
 $('#x-csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
- const H=['Nº','Fecha entrada','Equipo','Etiqueta RTVE / Nº serie','Persona','Teléfono','Correo','Motivo','Solución','Repuestos','Estado','Fecha reparación'];
- const r=[...items].sort((a,b)=>a.num-b.num).map(i=>[i.num,i.fecha.replace('T',' '),i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep,done(i)?'Reparado':'No reparado',(i.fechaRep||'').replace('T',' ')].map(q).join(';'));
+ const H=['Nº','Fecha entrada','Equipo','Etiqueta RTVE / Nº serie','Persona','Teléfono','Correo','Motivo','Solución','Repuestos','Estado','Fecha reparación','Tipo de baja','Fecha baja'];
+ const r=[...items].sort((a,b)=>a.num-b.num).map(i=>[i.num,i.fecha.replace('T',' '),i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep,isBaja(i)?'De baja':done(i)?'Reparado':'No reparado',(i.fechaRep||'').replace('T',' '),BAJA[i.baja]||'',(i.fechaBaja||'').replace('T',' ')].map(q).join(';'));
  dl(`averias-${day()}.csv`,'\ufeff'+[H.map(q).join(';'),...r].join('\r\n'),'text/csv')};
 $('#x-json').onclick=()=>dl(`averias-copia-${day()}.json`,JSON.stringify(items),'application/json');
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
