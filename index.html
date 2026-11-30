@@ -55,6 +55,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 #toast{max-width:calc(100% - 32px);text-align:center;position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
 dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px)}
+.q{font-weight:600;margin:0 0 8px}.yn{display:flex;gap:8px;margin-bottom:14px}.yn .btn{flex:1}.yn .btn.on{background:var(--sel);border-color:var(--pri);color:var(--ink);box-shadow:inset 0 -3px var(--pri)}
 dialog::backdrop{background:rgba(10,20,28,.55)}dialog p{margin:0 0 4px;font-size:1rem}dialog .acts{justify-content:flex-end}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .seg button{font:inherit;font-weight:600;padding:14px 8px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:8px;cursor:pointer}
@@ -127,6 +128,13 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 </main>
 <div id="login" class="lg" hidden><form id="lf" class="card"><h2>Acceso del equipo</h2><p class="sub">Entra con el correo y la contraseña del equipo.</p><label>Correo<input id="l-mail" type="email" autocomplete="username" required></label><label>Contraseña<input id="l-pass" type="password" autocomplete="current-password" required></label><p id="l-err" class="res" style="color:var(--bad)"></p><button class="btn p big">Entrar</button></form></div>
 <div id="toast" role="status"></div>
+<dialog id="drep"><h2 id="drt" style="margin:0 0 12px"></h2>
+<p class="q">¿Han venido a por él?</p>
+<div class="yn"><button type="button" class="btn" id="rep-si">Sí, recogido</button><button type="button" class="btn" id="rep-no">No</button></div>
+<div id="rep-no-box" hidden><label>¿Dónde se deja?<input id="rep-donde" autocomplete="off" placeholder="Ej.: estantería 2 del taller"></label>
+<p class="q">¿Se ha llamado a la persona?</p>
+<div class="yn"><button type="button" class="btn" id="ll-si">Sí</button><button type="button" class="btn on" id="ll-no">No</button></div></div>
+<div class="acts"><button type="button" class="btn" id="rep-cancel">Cancelar</button><button type="button" class="btn p" id="rep-ok" hidden>Guardar</button></div></dialog>
 <dialog id="dlg"><p id="dmsg"></p><div class="acts"><button class="btn" id="dno">No</button><button class="btn p" id="dyes">Sí</button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -140,6 +148,17 @@ let db,items=[],editId=null,tt,cm=new Date(new Date().getFullYear(),new Date().g
 const toast=(m,ms=2200)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)};
 addEventListener('error',e=>toast('Error: '+e.message,8000));addEventListener('unhandledrejection',e=>toast('Error: '+(e.reason&&(e.reason.code||e.reason.message)||e.reason),8000));
 const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dmsg').textContent=m;d.showModal();$('#dyes').onclick=()=>{d.close();r(true)};$('#dno').onclick=()=>{d.close();r(false)};d.oncancel=()=>r(false)});
+const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;
+ $('#drt').textContent=`Reparado: ${i.equipo}${i.etiqueta?' ('+i.etiqueta+')':''}`;
+ $('#rep-no-box').hidden=true;$('#rep-ok').hidden=true;$('#rep-donde').value='';$('#rep-no').classList.remove('on');
+ const setLl=v=>{ll=v;$('#ll-si').classList.toggle('on',v);$('#ll-no').classList.toggle('on',!v)};setLl(false);
+ const end=v=>{d.close();r(v)};
+ $('#rep-si').onclick=()=>end({recogido:true});
+ $('#rep-no').onclick=()=>{$('#rep-no-box').hidden=false;$('#rep-ok').hidden=false;$('#rep-no').classList.add('on');$('#rep-donde').focus()};
+ $('#ll-si').onclick=()=>setLl(true);$('#ll-no').onclick=()=>setLl(false);
+ $('#rep-ok').onclick=()=>end({recogido:false,donde:$('#rep-donde').value.trim(),llamado:ll});
+ $('#rep-cancel').onclick=()=>end(null);
+ d.oncancel=()=>r(null);d.showModal()});
 function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${np} equipos prestados`}
 function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}`}
 tick();setInterval(tick,15000);
@@ -168,15 +187,15 @@ $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
  toast(nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();};
 $('#cancel').onclick=resetForm;
 function card(i){return `<article class="rec ${isBaja(i)?'baja':done(i)?'ok':''}"><div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${isBaja(i)?'De baja':done(i)?'Reparado':'No reparado'}</span></div>
-<dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
+<dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${done(i)?(i.recogido?`<dt>Recogido</dt><dd>Sí${i.fechaRecogido?', '+fmt(i.fechaRecogido):''}</dd>`:`<dt>Recogida</dt><dd>Pendiente de recoger</dd>${i.dejado?`<dt>Dejado en</dt><dd>${esc(i.dejado)}</dd>`:''}<dt>Llamada</dt><dd>${i.llamado?'Ya se ha llamado'+(i.fechaLlamada?', '+fmt(i.fechaLlamada):''):'Sin llamar'}</dd>`):''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
 <p>${esc(i.motivo)}</p>${i.sol?`<dl class="dl"><dt>Solución</dt><dd>${esc(i.sol)}</dd></dl>`:''}${i.rep?`<dl class="dl"><dt>Repuestos</dt><dd>${esc(i.rep)}</dd></dl>`:''}
-<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn ok" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
+<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?(i.recogido?`<button class="btn" data-a="unrec" data-id="${i.id}">Quitar recogido</button>`:`<button class="btn ok" data-a="rec" data-id="${i.id}">Recogido</button><button class="btn" data-a="${i.llamado?'unll':'ll'}" data-id="${i.id}">${i.llamado?'Quitar llamada':'Se ha llamado'}</button>`)+`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn ok" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
 ${isBaja(i)?'':`<div class="bjo" hidden><span>Dar de baja como:</span><button class="btn" data-a="baja" data-t="piezas" data-id="${i.id}">Para piezas</button><button class="btn" data-a="baja" data-t="tirar" data-id="${i.id}">Para tirar</button></div>`}</article>`}
 function render(){
  sub();
  $('#dl-eq').innerHTML=[...new Set(items.map(i=>i.equipo))].map(x=>`<option value="${esc(x)}">`).join('');
  const q=$('#h-q').value.toLowerCase().trim(),es=$('#h-est').value;
- const l=items.filter(i=>(!es||es===(isBaja(i)?'B':done(i)?'R':'P'))&&(!q||[i.num,i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
+ const l=items.filter(i=>(!es||es===(isBaja(i)?'B':done(i)?'R':'P'))&&(!q||[i.num,i.equipo,i.etiqueta,i.dejado,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
  $('#hres').textContent=`${l.length} ${l.length===1?'resultado':'resultados'}`;
  $('#list').innerHTML=l.map(card).join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
  est();cal();stats();}
@@ -184,7 +203,7 @@ $('#h-q').oninput=render;$('#h-est').onchange=render;
 let estSel='N';
 function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja);$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
  ['n','r','b'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
- const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
+ const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
  $('#est-list').innerHTML=l.map(card).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est()}};
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10),by={};
@@ -209,8 +228,14 @@ function stats(){const c=f=>items.reduce((m,i)=>{const k=f(i);if(k)m[k]=(m[k]||0
 function show(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('nav button.on')?.scrollIntoView({inline:'center',block:'nearest'});if(t==='reg'&&!editId)$('#f-fecha').value=now();scrollTo(0,0)}
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,i=items.find(x=>x.id===id),a=b.dataset.a;
- if(a==='rep'&&await ask(`¿Marcar la avería #${i.num} (${i.equipo}) como reparada?`)){await put({...i,estado:'Reparado',fechaRep:now()});toast('Marcada como reparada')}
- if(a==='reo'&&await ask(`¿Volver a abrir la avería #${i.num}?`)){const o={...i,estado:'Pendiente'};delete o.fechaRep;await put(o)}
+ if(a==='rep'){const r=await askRep(i);if(r){const o={...i,estado:'Reparado',fechaRep:now(),recogido:r.recogido};
+  if(r.recogido)o.fechaRecogido=now();else{o.dejado=r.donde;o.llamado=r.llamado;if(r.llamado)o.fechaLlamada=now()}
+  await put(o);toast(r.recogido?'Reparado y recogido':'Marcado como reparado')}}
+ if(a==='rec'&&await ask(`¿Ya han recogido «${i.equipo}»?`)){await put({...i,recogido:true,fechaRecogido:now()});toast('Marcado como recogido')}
+ if(a==='unrec'&&await ask(`¿Quitar la marca de recogido de «${i.equipo}»?`)){const o={...i,recogido:false};delete o.fechaRecogido;await put(o)}
+ if(a==='ll'&&await ask(`¿Ya se ha llamado a ${i.persona||'la persona'}?`)){await put({...i,llamado:true,fechaLlamada:now()});toast('Marcado como llamado')}
+ if(a==='unll'&&await ask('¿Quitar la marca de llamada?')){const o={...i,llamado:false};delete o.fechaLlamada;await put(o)}
+ if(a==='reo'&&await ask(`¿Volver a abrir la avería #${i.num}?`)){const o={...i,estado:'Pendiente'};['fechaRep','recogido','fechaRecogido','dejado','llamado','fechaLlamada'].forEach(k=>delete o[k]);await put(o)}
  if(a==='del'&&await ask(`¿Borrar la avería #${i.num}? Se borrará para todo el equipo.`))DB.del(id);
  if(a==='bj'){const pn=b.closest('.rec').querySelector('.bjo');pn.hidden=!pn.hidden;b.setAttribute('aria-expanded',String(!pn.hidden))}
  if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
@@ -220,8 +245,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()};
 const day=()=>now().slice(0,10);
 $('#x-csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
- const H=['Nº','Fecha entrada','Equipo','Etiqueta RTVE / Nº serie','Persona','Teléfono','Correo','Motivo','Solución','Repuestos','Estado','Fecha reparación','Tipo de baja','Fecha baja'];
- const r=[...items].sort((a,b)=>a.num-b.num).map(i=>[i.num,i.fecha.replace('T',' '),i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep,isBaja(i)?'De baja':done(i)?'Reparado':'No reparado',(i.fechaRep||'').replace('T',' '),BAJA[i.baja]||'',(i.fechaBaja||'').replace('T',' ')].map(q).join(';'));
+ const H=['Nº','Fecha entrada','Equipo','Etiqueta RTVE / Nº serie','Persona','Teléfono','Correo','Motivo','Solución','Repuestos','Estado','Fecha reparación','Tipo de baja','Fecha baja','Recogido','Fecha recogida','Dejado en','Se ha llamado','Fecha llamada'];
+ const r=[...items].sort((a,b)=>a.num-b.num).map(i=>[i.num,i.fecha.replace('T',' '),i.equipo,i.etiqueta,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep,isBaja(i)?'De baja':done(i)?'Reparado':'No reparado',(i.fechaRep||'').replace('T',' '),BAJA[i.baja]||'',(i.fechaBaja||'').replace('T',' '),done(i)?(i.recogido?'Sí':'No'):'',(i.fechaRecogido||'').replace('T',' '),i.dejado,done(i)&&!i.recogido?(i.llamado?'Sí':'No'):'',(i.fechaLlamada||'').replace('T',' ')].map(q).join(';'));
  dl(`averias-${day()}.csv`,'\ufeff'+[H.map(q).join(';'),...r].join('\r\n'),'text/csv')};
 $('#x-json').onclick=()=>dl(`averias-copia-${day()}.json`,JSON.stringify(items),'application/json');
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
