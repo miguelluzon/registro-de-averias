@@ -159,7 +159,7 @@ const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;
  $('#rep-ok').onclick=()=>end({recogido:false,donde:$('#rep-donde').value.trim(),llamado:ll});
  $('#rep-cancel').onclick=()=>end(null);
  d.oncancel=()=>r(null);d.showModal()});
-function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${np} equipos prestados`}
+function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;const sr=items.filter(i=>done(i)&&!i.recogido).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${sr} equipos sin recoger, ${np} equipos prestados`}
 function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}`}
 tick();setInterval(tick,15000);
 function onData(a){items=a.sort((x,y)=>y.fecha.localeCompare(x.fecha)||y.num-x.num);render()}
