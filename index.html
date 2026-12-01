@@ -54,7 +54,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .leg{display:flex;gap:16px;color:var(--mut);font-size:.82rem;margin:10px 0 0}.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--pen)}.leg i.r{background:var(--ok)}
 #toast{max-width:calc(100% - 32px);text-align:center;position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
-dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px)}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px);max-height:calc(100vh - 24px);overflow-y:auto}
 .q{font-weight:600;margin:0 0 8px}.yn{display:flex;gap:8px;margin-bottom:14px}.yn .btn{flex:1}.yn .btn.on{background:var(--sel);border-color:var(--pri);color:var(--ink);box-shadow:inset 0 -3px var(--pri)}
 dialog::backdrop{background:rgba(10,20,28,.55)}dialog p{margin:0 0 4px;font-size:1rem}dialog .acts{justify-content:flex-end}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -129,6 +129,9 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div id="login" class="lg" hidden><form id="lf" class="card"><h2>Acceso del equipo</h2><p class="sub">Entra con el correo y la contraseña del equipo.</p><label>Correo<input id="l-mail" type="email" autocomplete="username" required></label><label>Contraseña<input id="l-pass" type="password" autocomplete="current-password" required></label><p id="l-err" class="res" style="color:var(--bad)"></p><button class="btn p big">Entrar</button></form></div>
 <div id="toast" role="status"></div>
 <dialog id="drep"><h2 id="drt" style="margin:0 0 12px"></h2>
+<div id="rep-fix" hidden><p class="q">Completa la reparación (opcional)</p>
+<label id="rep-sol-l">Solución aplicada<textarea id="rep-sol" style="min-height:56px"></textarea></label>
+<label id="rep-rep-l">Repuestos usados<input id="rep-rep" autocomplete="off"></label></div>
 <p class="q">¿Han venido a por él?</p>
 <div class="yn"><button type="button" class="btn" id="rep-si">Sí, recogido</button><button type="button" class="btn" id="rep-no">No</button></div>
 <div id="rep-no-box" hidden><label>¿Dónde se deja?<input id="rep-donde" autocomplete="off" placeholder="Ej.: estantería 2 del taller"></label>
@@ -151,12 +154,14 @@ const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dmsg').textContent=m;d.showMo
 const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;
  $('#drt').textContent=`Reparado: ${i.equipo}${i.etiqueta?' ('+i.etiqueta+')':''}`;
  $('#rep-no-box').hidden=true;$('#rep-ok').hidden=true;$('#rep-donde').value='';$('#rep-no').classList.remove('on');
+ const nS=!i.sol,nR=!i.rep;$('#rep-fix').hidden=!(nS||nR);$('#rep-sol-l').hidden=!nS;$('#rep-rep-l').hidden=!nR;$('#rep-sol').value='';$('#rep-rep').value='';
+ const extra=()=>({sol:$('#rep-sol').value.trim(),rep:$('#rep-rep').value.trim()});
  const setLl=v=>{ll=v;$('#ll-si').classList.toggle('on',v);$('#ll-no').classList.toggle('on',!v)};setLl(false);
  const end=v=>{d.close();r(v)};
- $('#rep-si').onclick=()=>end({recogido:true});
+ $('#rep-si').onclick=()=>end({recogido:true,...extra()});
  $('#rep-no').onclick=()=>{$('#rep-no-box').hidden=false;$('#rep-ok').hidden=false;$('#rep-no').classList.add('on');$('#rep-donde').focus()};
  $('#ll-si').onclick=()=>setLl(true);$('#ll-no').onclick=()=>setLl(false);
- $('#rep-ok').onclick=()=>end({recogido:false,donde:$('#rep-donde').value.trim(),llamado:ll});
+ $('#rep-ok').onclick=()=>end({recogido:false,donde:$('#rep-donde').value.trim(),llamado:ll,...extra()});
  $('#rep-cancel').onclick=()=>end(null);
  d.oncancel=()=>r(null);d.showModal()});
 function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;const sr=items.filter(i=>done(i)&&!i.recogido).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${sr} equipos sin recoger, ${np} equipos prestados`}
@@ -229,6 +234,7 @@ function show(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));$
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,i=items.find(x=>x.id===id),a=b.dataset.a;
  if(a==='rep'){const r=await askRep(i);if(r){const o={...i,estado:'Reparado',fechaRep:now(),recogido:r.recogido};
+  if(r.sol)o.sol=r.sol;if(r.rep)o.rep=r.rep;
   if(r.recogido)o.fechaRecogido=now();else{o.dejado=r.donde;o.llamado=r.llamado;if(r.llamado)o.fechaLlamada=now()}
   await put(o);toast(r.recogido?'Reparado y recogido':'Marcado como reparado')}}
  if(a==='rec'&&await ask(`¿Ya han recogido «${i.equipo}»?`)){await put({...i,recogido:true,fechaRecogido:now()});toast('Marcado como recogido')}
