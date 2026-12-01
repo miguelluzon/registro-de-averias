@@ -90,11 +90,12 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <label>Teléfono<input id="f-tel" type="tel" inputmode="tel" autocomplete="off"></label>
 <label class="w">Correo<input id="f-correo" type="email" inputmode="email" autocomplete="off"></label>
 </div>
+<div id="rep-sec" hidden>
 <h3>Reparación (opcional)</h3>
 <div class="g">
 <label class="w">Solución aplicada<textarea id="f-sol"></textarea></label>
 <label class="w">Repuestos usados<input id="f-rep"></label>
-</div>
+</div></div>
 <datalist id="dl-eq"></datalist>
 <button class="btn p big" id="save">Guardar avería</button>
 <button type="button" id="cancel" class="btn big" hidden>Cancelar edición</button>
@@ -176,7 +177,7 @@ function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeStr
 tick();setInterval(tick,15000);
 function onData(a){items=a.sort((x,y)=>y.fecha.localeCompare(x.fecha)||y.num-x.num);render()}
 const put=async o=>{DB.put(o);return o.num};
-function resetForm(){editId=null;$('#frm').reset();eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
+function resetForm(){editId=null;$('#frm').reset();$('#rep-sec').hidden=true;eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
 let eqs=[];
 function eqRender(){$('#eq-list').innerHTML=eqs.map((x,i)=>`<li><span>${i+1}. ${esc(x.n)}${x.e?`<br><span class="mut">Etiqueta / Nº serie: ${esc(x.e)}</span>`:''}</span><button type="button" class="btn" data-q="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></li>`).join('');
  if(!editId)$('#save').textContent=eqs.length>1?`Guardar ${eqs.length} averías`:'Guardar avería'}
@@ -254,7 +255,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
  if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;await put(o)}
  if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[{n:i.equipo,e:i.etiqueta||''}];eqRender();$('#f-equipo').value='';
-  $('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
+  $('#rep-sec').hidden=false;$('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
 const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()};
 const day=()=>now().slice(0,10);
 $('#x-csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
