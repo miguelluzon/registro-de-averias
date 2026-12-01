@@ -107,8 +107,15 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <section id="t-est" class="tab"><div class="seg seg3"><button id="s-n" data-s="N" class="on">No reparados<b id="cn">0</b></button><button id="s-r" data-s="R">Reparados<b id="cr">0</b></button><button id="s-b" data-s="B">De baja<b id="cb">0</b></button></div><div id="est-list"></div></section>
 <section id="t-cal" class="tab"><div class="card" id="calbox"></div><div id="cal-list"></div></section>
 <section id="t-pre" class="tab">
+<details id="cdet" class="card"><summary>Equipos para prestar (<span id="ceqn">0</span>)</summary>
+<p class="sub">Lista de los equipos que se pueden llegar a prestar. Al hacer un préstamo podrás elegirlos de aquí.</p>
+<form id="cf"><div class="g"><label>Equipo<input id="c-n" required autocomplete="off" placeholder="Ej.: Trípode, Cámara, Portátil…"></label>
+<label>Etiqueta de RTVE / Nº de serie (opcional)<input id="c-e" autocomplete="off"></label></div>
+<button class="btn p" id="c-add">Añadir a la lista</button></form>
+<ul id="clist" class="eql"></ul></details>
+<datalist id="dl-pe"></datalist>
 <details id="pdet" class="card"><summary id="psum">Nuevo préstamo</summary><form id="pf">
-<div class="g"><label class="w">Qué se presta<input id="p-obj" required autocomplete="off" placeholder="Herramienta o equipo"></label>
+<div class="g"><label class="w">Qué se presta<input id="p-obj" list="dl-pe" required autocomplete="off" placeholder="Herramienta o equipo"></label>
 <label>Quién se lo lleva<input id="p-per" required autocomplete="off"></label><label>Teléfono<input id="p-tel" type="tel" inputmode="tel" autocomplete="off"></label>
 <label>Correo<input id="p-correo" type="email" inputmode="email" autocomplete="off"></label>
 <label>Fecha del préstamo<input id="p-fecha" type="datetime-local" required></label>
@@ -261,7 +268,21 @@ $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
 $('#wipe').onclick=async()=>{if(await ask('¿Borrar TODAS las averías de todo el equipo? No se puede deshacer.')){await DB.wipe();toast('Datos borrados')}};
 let loans=[],psel='N',pedit=null;
 const isDev=l=>l.estado==='Devuelto';
-function onLoans(a){loans=a;prest();sub()}
+let cat=[];
+const clbl=c=>c.n+(c.e?` (${c.e})`:'');
+function onCat(a){cat=a.sort((x,y)=>x.n.localeCompare(y.n,'es'));ceq()}
+function ceq(){
+ $('#ceqn').textContent=cat.length;
+ $('#dl-pe').innerHTML=cat.map(c=>`<option value="${esc(clbl(c))}">`).join('');
+ $('#clist').innerHTML=cat.map(c=>{const l=loans.find(x=>!isDev(x)&&x.obj.trim().toLowerCase()===clbl(c).toLowerCase());
+  return `<li><span>${esc(c.n)}${c.e?`<br><span class="mut">Etiqueta / Nº serie: ${esc(c.e)}</span>`:''}<br><span class="mut" style="color:${l?'var(--pen)':'var(--ok)'}">${l?'Prestado a '+esc(l.per):'Disponible'}</span></span><span style="display:flex;gap:6px">${l?'':`<button type="button" class="btn" style="color:var(--pri)" data-ca="pr" data-id="${c.id}">Prestar</button>`}<button type="button" class="btn" data-ca="del" data-id="${c.id}" aria-label="Quitar ${esc(c.n)}">Quitar</button></span></li>`}).join('')||'<li class="mut">Todavía no has añadido ningún equipo.</li>'}
+$('#cf').onsubmit=e=>{e.preventDefault();const n=$('#c-n').value.trim(),et=$('#c-e').value.trim();if(!n)return;
+ if(cat.some(c=>c.n.toLowerCase()===n.toLowerCase()&&(c.e||'').toLowerCase()===et.toLowerCase())){toast('Ese equipo ya está en la lista');return}
+ CDB.put({n,e:et});toast('Equipo añadido a la lista');$('#cf').reset();$('#c-n').focus()};
+$('#clist').onclick=async e=>{const b=e.target.closest('[data-ca]');if(!b)return;const c=cat.find(x=>x.id===b.dataset.id);if(!c)return;
+ if(b.dataset.ca==='del'&&await ask(`¿Quitar «${clbl(c)}» de la lista de equipos para prestar? Los préstamos ya hechos no se tocan.`))CDB.del(c.id);
+ if(b.dataset.ca==='pr'){presetForm();$('#p-obj').value=clbl(c);$('#pdet').open=true;$('#pdet').scrollIntoView({block:'start'});$('#p-per').focus()}};
+function onLoans(a){loans=a;prest();ceq();sub()}
 function pcard(l){return `<article class="rec ${isDev(l)?'ok':''}"><div class="rh"><b>${esc(l.obj)}</b><span class="badge">${isDev(l)?'Devuelto':'Prestado'}</span></div>
 <dl class="dl"><dt>Lo tiene</dt><dd>${esc(l.per)}</dd>${l.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(l.tel.replace(/[^\d+]/g,''))}">${esc(l.tel)}</a></dd>`:''}${l.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(l.correo)}">${esc(l.correo)}</a></dd>`:''}<dt>Prestado</dt><dd>${fmt(l.fecha)}</dd>${isDev(l)&&l.fechaDev?`<dt>Devuelto</dt><dd>${fmt(l.fechaDev)}</dd>`:''}</dl>
 ${l.nota?`<p>${esc(l.nota)}</p>`:''}<div class="acts">${isDev(l)?`<button class="btn" data-pa="reo" data-id="${l.id}">Reabrir</button>`:`<button class="btn ok" data-pa="dev" data-id="${l.id}">Devuelto</button>`}<button class="btn" data-pa="ed" data-id="${l.id}">Editar</button><button class="btn d" data-pa="del" data-id="${l.id}">Borrar</button></div></article>`}
@@ -314,13 +335,16 @@ window.DB={
  logout:()=>signOut(auth)};
 const pcol=collection(fs,'prestamos');
 window.PDB={put:o=>{try{const {id,...d}=o;(id?setDoc(doc(pcol,id),d):addDoc(pcol,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(pcol,id)).catch(fail)};
+const ccol=collection(fs,'equiposPrestamo');
+window.CDB={put:o=>{try{const {id,...d}=o;(id?setDoc(doc(ccol,id),d):addDoc(ccol,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(ccol,id)).catch(fail)};
 $('#out').onclick=()=>DB.logout();
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#l-err').textContent='';try{await signInWithEmailAndPassword(auth,$('#l-mail').value.trim(),$('#l-pass').value)}catch{$('#l-err').textContent='Correo o contraseña incorrectos.'}};
-let unsub=null,unsubP=null;
-onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}
+let unsub=null,unsubP=null,unsubC=null;
+onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}if(unsubC){unsubC();unsubC=null}
+ if(u)unsubC=onSnapshot(ccol,s=>onCat(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los equipos para prestar ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubP=onSnapshot(pcol,s=>onLoans(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los préstamos ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsub=onSnapshot(col,s=>onData(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,num:x.num||0,motivo:x.motivo??''}})),e=>toast('Sin acceso a las averías ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- else{onData([]);onLoans([])}});
+ else{onData([]);onLoans([]);onCat([])}});
 }
 </script>
 </body></html>
