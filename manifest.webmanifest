@@ -1,0 +1,20 @@
+{
+  "name": "Mis libros",
+  "short_name": "Mis libros",
+  "description": "Mi biblioteca de libros por estanterías",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10181a",
+  "theme_color": "#1f6f6b",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
