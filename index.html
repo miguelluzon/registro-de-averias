@@ -126,7 +126,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <button class="btn p big" id="hsave" style="margin-top:14px">Guardar horario</button><button type="button" id="hcancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
 <details class="card"><summary>Personas y colores</summary><p class="sub">Cambia el nombre o el color de cada persona cuando quieras. Se actualiza en todo el calendario y en el Excel.</p><div id="pers"></div></details>
 <div class="card"><h2>Excel de horarios</h2><p class="sub">Descarga el mes que estás viendo en el calendario (una hoja con el cuadrante y otra con todos los turnos).</p><button class="btn p" id="x-hxlsx">Descargar horarios (.xlsx)</button></div>
-<div id="cal-list"></div></section>
+</section>
 <section id="t-pre" class="tab">
 <details id="cdet" class="card"><summary>Equipos para prestar (<span id="ceqn">0</span>)</summary>
 <p class="sub">Lista de los equipos que se pueden llegar a prestar. Al hacer un préstamo podrás elegirlos de aquí.</p>
@@ -239,16 +239,13 @@ function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(i
  const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
  $('#est-list').innerHTML=l.map(card).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est()}};
-function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10),by={};
- items.forEach(i=>{const d=i.fecha.slice(0,10);(by[d]=by[d]||[]).push(i)});
+function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10);
  let h=`<div class="calh"><button class="btn" data-c="-1" aria-label="Mes anterior">‹</button><b>${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="btn" data-c="1" aria-label="Mes siguiente">›</button></div><div class="cal">`+['L','M','X','J','V','S','D'].map(d=>`<div class="dw">${d}</div>`).join('')+'<div></div>'.repeat(first);
- for(let d=1;d<=dim;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`,l=by[k]||[],p=l.filter(pend).length,r=l.filter(done).length,bj=l.filter(isBaja).length;
+ for(let d=1;d<=dim;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`;
   const hp=people.filter(p=>shifts.some(s=>s.fecha===k&&s.pid===p.id));
-  h+=`<button class="day${k===today?' today':''}${k===selDay?' sel':''}" data-d="${k}" aria-label="${d}, ${l.length} averías, ${hp.length} con horario">${hp.length?`<span class="sb">${hp.map(p=>`<i style="background:${esc(p.c)}"></i>`).join('')}</span>`:''}${d}${l.length?`<span class="dots">${p?'<i></i>':''}${r?'<i class="r"></i>':''}${bj?'<i class="b"></i>':''}</span>`:''}</button>`}
- $('#calbox').innerHTML=h+`</div><p class="leg"><span><i></i>No reparado</span><span><i class="r"></i>Reparado</span><span><i class="b"></i>De baja</span></p>`+(people.length?`<p class="leg pl">${people.map(p=>`<span><i class="pc" style="background:${esc(p.c)}"></i>${esc(p.n)}</span>`).join('')}</p>`:'');
- dayShifts();const xb=$('#x-hxlsx');if(xb)xb.textContent=`Descargar ${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})} (.xlsx)`;
- const s=selDay&&(by[selDay]||[]);
- $('#cal-list').innerHTML=selDay?(`<p class="res">${new Date(selDay+'T12:00').toLocaleDateString('es-ES',{dateStyle:'full'})}: ${s.length} ${s.length===1?'avería':'averías'}</p>`+[...s].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(card).join('')):'<p class="res">Toca un día para ver sus averías.</p>'}
+  h+=`<button class="day${k===today?' today':''}${k===selDay?' sel':''}" data-d="${k}" aria-label="${d}, ${hp.length} con horario">${hp.length?`<span class="sb">${hp.map(p=>`<i style="background:${esc(p.c)}"></i>`).join('')}</span>`:''}${d}</button>`}
+ $('#calbox').innerHTML=h+`</div>`+(people.length?`<p class="leg pl">${people.map(p=>`<span><i class="pc" style="background:${esc(p.c)}"></i>${esc(p.n)}</span>`).join('')}</p>`:'');
+ dayShifts();const xb=$('#x-hxlsx');if(xb)xb.textContent=`Descargar ${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})} (.xlsx)`;}
 $('#t-cal').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
  if(c){cm=new Date(cm.getFullYear(),cm.getMonth()+ +c.dataset.c,1);selDay=null;cal()}
  if(d){selDay=d.dataset.d;cal()}};
