@@ -124,6 +124,12 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <p class="res" style="margin:0 0 6px">Para poner varios días de una vez: elige la fecha final y marca los días de la semana. Si no marcas ninguno, se repite el mismo día de la semana que la fecha inicial.</p>
 <div class="wd" id="h-dias"><label><input type="checkbox" value="1">L</label><label><input type="checkbox" value="2">M</label><label><input type="checkbox" value="3">X</label><label><input type="checkbox" value="4">J</label><label><input type="checkbox" value="5">V</label><label><input type="checkbox" value="6">S</label><label><input type="checkbox" value="0">D</label></div></div>
 <button class="btn p big" id="hsave" style="margin-top:14px">Guardar horario</button><button type="button" id="hcancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
+<details id="cpdet" class="card"><summary>Copiar horario de una persona a otra</summary>
+<p class="sub">Copia los turnos de una persona a otra entre dos fechas (por defecto, el mes que estás viendo).</p>
+<form id="cpf"><div class="g"><label>Copiar de<select id="cp-de" required></select></label><label>a<select id="cp-a" required></select></label>
+<label>Desde<input id="cp-d" type="date" required></label><label>Hasta<input id="cp-h" type="date" required></label>
+<label class="w" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="cp-rep" style="display:inline-block;width:auto;margin:0">Reemplazar lo que ya tenga esa persona en esas fechas</label></div>
+<button class="btn p big">Copiar horario</button></form></details>
 <details class="card"><summary>Personas y colores</summary><p class="sub">Cambia el nombre o el color de cada persona cuando quieras. Se actualiza en todo el calendario y en el Excel.</p><div id="pers"></div></details>
 <div class="card"><h2>Excel de horarios</h2><p class="sub">Descarga el mes que estás viendo en el calendario (una hoja con el cuadrante y otra con todos los turnos).</p><button class="btn p" id="x-hxlsx">Descargar horarios (.xlsx)</button></div>
 </section>
@@ -340,7 +346,9 @@ const tn=s=>s.turno||((s.ini||'09:00')<'14:00'?'M':'T');
 const byTime=(a,b)=>TO[tn(a)]-TO[tn(b)];
 const ink=h=>{const n=parseInt(h.replace('#',''),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>150?'#000':'#fff'};
 function onPeople(a){people=a.sort((x,y)=>(x.o??9)-(y.o??9));const sel=$('#h-per').value;
- $('#h-per').innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('');if(sel&&pOf(sel))$('#h-per').value=sel;pers();cal()}
+ $('#h-per').innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('');if(sel&&pOf(sel))$('#h-per').value=sel;
+ const o=people.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join(''),sd=$('#cp-de').value,sa=$('#cp-a').value;$('#cp-de').innerHTML=o;$('#cp-a').innerHTML=o;
+ if(sd&&pOf(sd))$('#cp-de').value=sd;if(sa&&pOf(sa))$('#cp-a').value=sa;else if(people[1])$('#cp-a').value=people[1].id;pers();cal()}
 function onShifts(a){shifts=a;cal()}
 function pers(){const f=document.activeElement;if(f&&f.closest&&f.closest('#pers'))return;
  $('#pers').innerHTML=people.map(p=>`<div class="pp"><input type="color" value="${esc(p.c)}" data-pc="${esc(p.id)}" aria-label="Color de ${esc(p.n)}"><input value="${esc(p.n)}" data-pn="${esc(p.id)}" aria-label="Nombre" autocomplete="off"></div>`).join('')||'<p class="sub">Cargando…</p>'}
@@ -371,6 +379,18 @@ $('#t-cal').addEventListener('click',async e=>{const b=e.target.closest('[data-h
  if(a==='del'&&s&&await ask(`¿Borrar el horario de ${pName(s.pid)} del ${new Date(s.fecha+'T12:00').toLocaleDateString('es-ES',{dateStyle:'medium'})} (${TL[tn(s)].toLowerCase()})? Se borrará para todo el equipo.`))HDB.del(s.id);
  if(a==='ed'&&s){hedit=s.id;$('#h-per').value=s.pid;$('#h-fecha').value=s.fecha;$('#h-turno').value=tn(s);$('#h-nota').value=s.nota||'';$('#h-hasta').value='';$$('#h-dias input').forEach(x=>x.checked=false);
   $('#h-rep').hidden=true;$('#hsum').textContent='Editando horario';$('#hsave').textContent='Guardar cambios';$('#hcancel').hidden=false;$('#hdet').open=true;$('#hdet').scrollIntoView({block:'start'})}});
+$('#cpdet').addEventListener('toggle',()=>{if($('#cpdet').open){const y=cm.getFullYear(),m=cm.getMonth();$('#cp-d').value=dstr(new Date(y,m,1));$('#cp-h').value=dstr(new Date(y,m+1,0))}});
+$('#cpf').onsubmit=async e=>{e.preventDefault();
+ const de=$('#cp-de').value,a=$('#cp-a').value,d=$('#cp-d').value,h=$('#cp-h').value,rp=$('#cp-rep').checked;
+ if(de===a){toast('Elige dos personas distintas');return}
+ if(h<d){toast('La fecha final es anterior a la inicial');return}
+ const rg=x=>x.fecha>=d&&x.fecha<=h,src=shifts.filter(x=>x.pid===de&&rg(x)),dst=shifts.filter(x=>x.pid===a&&rg(x));
+ if(!src.length){toast(`${pName(de)} no tiene horarios en esas fechas`,4000);return}
+ if(rp&&dst.length&&!await ask(`¿Reemplazar los ${dst.length} horarios de ${pName(a)} en esas fechas por los de ${pName(de)}?`))return;
+ if(rp)dst.forEach(x=>HDB.del(x.id));
+ const nuevos=src.filter(x=>rp||!dst.some(y=>y.fecha===x.fecha&&tn(y)===tn(x))).map(x=>({pid:a,fecha:x.fecha,turno:tn(x),nota:x.nota||''}));
+ if(!nuevos.length){toast(`${pName(a)} ya tiene esos horarios`);return}
+ HDB.bulk(nuevos);toast(`${nuevos.length} horarios copiados a ${pName(a)}`);$('#cpdet').open=false;goDay(d)};
 const loadX=()=>window.ExcelJS?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No se ha podido cargar el generador de Excel. Comprueba la conexión.'));document.head.appendChild(s)});
 const argb=h=>'FF'+h.replace('#','').toUpperCase(),fcol=h=>{const n=parseInt(h.replace('#',''),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>150?'FF000000':'FFFFFFFF'};
 const fillC=(c,hex)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:argb(hex)}};c.font={...(c.font||{}),color:{argb:fcol(hex)}}};
