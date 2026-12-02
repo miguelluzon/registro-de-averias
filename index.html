@@ -77,10 +77,12 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 @media(max-width:560px){.day{min-height:104px}.ch{font-size:.58rem;padding:1px 1px}.cal{gap:3px}}
 .day.fest{background:var(--festb);border-color:var(--bad)}.day.fest .n{color:var(--bad);font-weight:700}.ch.fs{background:none;color:var(--bad);font-weight:700;font-size:.66rem}.fday{color:var(--bad);font-weight:650;margin:0 0 8px}
 @media(max-width:560px){.ch.fs{font-size:.54rem}}
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.al{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:0 0 10px;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer}.al img,.al .ph{width:100%;height:110px;object-fit:cover;display:block}.al .ph{display:flex;align-items:center;justify-content:center;background:var(--sel);color:var(--pri);font-size:2.2rem;font-weight:700}.al b,.al .c{padding:0 10px}.al b{margin-top:6px;overflow-wrap:anywhere}.al .c{color:var(--mut);font-size:.82rem}
+.ph1{max-width:100%;max-height:240px;border-radius:6px;display:block;margin:8px 0;cursor:zoom-in}.alh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.alh h2{flex:1;min-width:120px;margin:0;overflow-wrap:anywhere}.pv img{max-width:140px;max-height:100px;border-radius:6px;display:block;margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
-<nav><button data-t="reg" class="on">Nueva</button><button data-t="his">Registro</button><button data-t="est">Estado</button><button data-t="cal">Calendario</button><button data-t="pre">Préstamos</button><button data-t="sta">Resumen</button><button data-t="dat">Datos</button></nav>
+<nav><button data-t="reg" class="on">Nueva</button><button data-t="his">Registro</button><button data-t="est">Estado</button><button data-t="cal">Calendario</button><button data-t="pre">Préstamos</button><button data-t="inf">Información</button><button data-t="dat">Datos</button></nav>
 <main>
 <section id="t-reg" class="tab on"><form id="frm" class="card">
 <h2 id="ftitle">Nueva avería</h2><p class="sub">Rellena lo básico; el resto puedes completarlo después.</p>
@@ -154,7 +156,19 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div class="seg"><button id="ps-n" data-ps="N" class="on">Prestados<b id="pcn">0</b></button><button id="ps-r" data-ps="R">Devueltos<b id="pcr">0</b></button></div>
 <div class="bar2"><input id="p-q" type="search" placeholder="Buscar por objeto, persona o teléfono…"></div>
 <div id="plist"></div></section>
-<section id="t-sta" class="tab"></section>
+<section id="t-inf" class="tab">
+<div id="inf-home"><form id="af" class="card"><h2>Información</h2><p class="sub">Crea álbumes y guarda dentro la información que quieras: notas, enlaces y fotos.</p>
+<div class="eqadd"><input id="a-n" required autocomplete="off" placeholder="Nombre del álbum (ej.: Contactos, Manuales…)" aria-label="Nombre del álbum"><button class="btn p">Crear álbum</button></div></form>
+<div id="agrid" class="ag"></div></div>
+<div id="inf-alb" hidden><div class="alh"><button class="btn" id="a-back">‹ Álbumes</button><h2 id="a-title"></h2><button class="btn" id="a-ren">Renombrar</button><button class="btn d" id="a-del">Borrar álbum</button></div>
+<details id="idet" class="card"><summary id="isum">Añadir información</summary><form id="if">
+<label>Título<input id="i-t" required autocomplete="off"></label>
+<label>Texto (opcional)<textarea id="i-x"></textarea></label>
+<label>Enlace (opcional)<input id="i-l" inputmode="url" autocomplete="off" placeholder="https://…"></label>
+<label>Foto (opcional)<input id="i-f" type="file" accept="image/*"></label>
+<div id="i-prev"></div>
+<button class="btn p big" id="isave">Guardar</button><button type="button" id="icancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
+<div id="ilist"></div></div></section>
 
 <section id="t-dat" class="tab"><div class="card"><h2>Excel y copia de seguridad</h2>
 <p class="sub">Los datos se guardan en la nube y los ve todo el equipo. Descarga una copia de vez en cuando.</p>
@@ -175,6 +189,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <p class="q">¿Se ha llamado a la persona?</p>
 <div class="yn"><button type="button" class="btn" id="ll-si">Sí</button><button type="button" class="btn on" id="ll-no">No</button></div></div>
 <div class="acts"><button type="button" class="btn" id="rep-cancel">Cancelar</button><button type="button" class="btn p" id="rep-ok" hidden>Guardar</button></div></dialog>
+<dialog id="dimg" style="max-width:min(95vw,900px)"><img id="dimg-i" alt="" style="max-width:100%;max-height:75vh;display:block;margin:0 auto"><div class="acts"><button class="btn" id="dimg-x">Cerrar</button></div></dialog>
 <dialog id="dlg"><p id="dmsg"></p><div class="acts"><button class="btn" id="dno">No</button><button class="btn p" id="dyes">Sí</button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -240,7 +255,7 @@ function render(){
  const l=items.filter(i=>(!es||es===(isBaja(i)?'B':done(i)?'R':'P'))&&(!q||[i.num,i.equipo,i.etiqueta,i.dejado,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
  $('#hres').textContent=`${l.length} ${l.length===1?'resultado':'resultados'}`;
  $('#list').innerHTML=l.map(card).join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
- est();cal();stats();}
+ est();cal();}
 $('#h-q').oninput=render;$('#h-est').onchange=render;
 let estSel='N';
 function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja);$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
@@ -258,14 +273,7 @@ function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).g
 $('#t-cal').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
  if(c){cm=new Date(cm.getFullYear(),cm.getMonth()+ +c.dataset.c,1);selDay=null;cal()}
  if(d){selDay=d.dataset.d;cal()}};
-function bars(map,ord){let e=Object.entries(map);e=ord?e.sort().slice(-6):e.sort((a,b)=>b[1]-a[1]).slice(0,8);const m=Math.max(1,...e.map(x=>x[1]));
- return e.map(([k,v])=>`<div class="bar"><span title="${esc(k)}">${esc(k)}</span><i style="width:${v/m*100}%"></i><b>${v}</b></div>`).join('')||'<p class="sub">Sin datos todavía.</p>'}
-function stats(){const c=f=>items.reduce((m,i)=>{const k=f(i);if(k)m[k]=(m[k]||0)+1;return m},{});
- const rp=items.filter(i=>done(i)&&i.fechaRep),av=rp.length?rp.reduce((s,i)=>s+(new Date(i.fechaRep)-new Date(i.fecha))/864e5,0)/rp.length:null;
- $('#t-sta').innerHTML=`<div class="k"><div><b>${items.length}</b>Averías</div><div><b>${items.filter(pend).length}</b>No reparadas</div><div><b>${items.filter(done).length}</b>Reparadas</div><div><b>${items.filter(isBaja).length}</b>De baja</div><div><b>${av===null?'-':av.toFixed(1).replace('.',',')+' d'}</b>Tiempo medio hasta reparar</div></div>
- <div class="card"><h2>Equipos con más averías</h2>${bars(c(i=>i.equipo))}</div>
- <div class="card"><h2>Quién trae más equipos</h2>${bars(c(i=>i.persona))}</div>
- <div class="card"><h2>Últimos 6 meses</h2>${bars(c(i=>i.fecha.slice(0,7)),1)}</div>`}
+
 function show(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('nav button.on')?.scrollIntoView({inline:'center',block:'nearest'});if(t==='reg'&&!editId)$('#f-fecha').value=now();scrollTo(0,0)}
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,i=items.find(x=>x.id===id),a=b.dataset.a;
@@ -425,6 +433,45 @@ $('#x-hxlsx').onclick=async()=>{try{
  const buf=await wb.xlsx.writeBuffer();
  dl(`horarios-${y}-${pad(m+1)}.xlsx`,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('Excel descargado')
 }catch(err){toast('No se ha podido crear el Excel: '+(err&&err.message||err),7000)}};
+/* ===== Información (álbumes) ===== */
+let albs=[],infos=[],curAlb=null,iedit=null;
+const imgData=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=()=>ko(new Error('No se ha podido leer el archivo'));r.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error('No se ha podido leer la imagen'));im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>700000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u)};im.src=r.result};r.readAsDataURL(f)});
+const icard=i=>`<article class="rec" style="border-left-color:var(--pri)"><div class="rh"><b>${esc(i.titulo)}</b></div>${i.foto?`<img class="ph1" src="${esc(i.foto)}" alt="${esc(i.titulo)}" data-big="${esc(i.id)}">`:''}${i.texto?`<p style="white-space:pre-wrap">${esc(i.texto)}</p>`:''}${i.enlace?`<p><a href="${esc(i.enlace)}" target="_blank" rel="noopener" style="color:var(--pri);font-weight:600;overflow-wrap:anywhere">${esc(i.enlace)}</a></p>`:''}<div class="acts"><button class="btn" data-ia="ed" data-id="${esc(i.id)}">Editar</button><button class="btn d" data-ia="del" data-id="${esc(i.id)}">Borrar</button></div></article>`;
+function onAlb(a){albs=a.sort((x,y)=>(x.n||'').localeCompare(y.n||'','es'));infoView()}
+function onInfo(a){infos=a;infoView()}
+function infoView(){if(curAlb&&!albs.some(a=>a.id===curAlb)){curAlb=null;ireset()}
+ $('#inf-home').hidden=!!curAlb;$('#inf-alb').hidden=!curAlb;
+ if(!curAlb){$('#agrid').innerHTML=albs.map(a=>{const l=infos.filter(i=>i.album===a.id),f=l.find(i=>i.foto);return `<button class="al" data-al="${esc(a.id)}">${f?`<img src="${esc(f.foto)}" alt="">`:`<span class="ph">${esc((a.n||'?').slice(0,1).toUpperCase())}</span>`}<b>${esc(a.n)}</b><span class="c">${l.length} ${l.length===1?'elemento':'elementos'}</span></button>`}).join('')||'<div class="card sub" style="grid-column:1/-1">Todavía no hay álbumes. Crea el primero arriba.</div>';return}
+ const a=albs.find(x=>x.id===curAlb);$('#a-title').textContent=a.n;
+ const l=infos.filter(i=>i.album===curAlb).sort((x,y)=>(y.fecha||'').localeCompare(x.fecha||''));
+ $('#ilist').innerHTML=l.map(icard).join('')||'<div class="card sub">Este álbum está vacío. Añade información arriba.</div>'}
+function ireset(){iedit=null;$('#if').reset();$('#i-prev').innerHTML='';$('#isave').textContent='Guardar';$('#icancel').hidden=true;$('#isum').textContent='Añadir información'}
+$('#af').onsubmit=e=>{e.preventDefault();const n=$('#a-n').value.trim();if(!n)return;
+ if(albs.some(a=>(a.n||'').toLowerCase()===n.toLowerCase())){toast('Ya hay un álbum con ese nombre');return}
+ ADB.put({n});toast('Álbum creado');$('#af').reset()};
+$('#a-back').onclick=()=>{curAlb=null;ireset();infoView();scrollTo(0,0)};
+$('#a-ren').onclick=()=>{const a=albs.find(x=>x.id===curAlb);if(!a)return;const v=(prompt('Nuevo nombre del álbum',a.n)||'').trim();if(!v||v===a.n)return;
+ if(albs.some(x=>x.id!==a.id&&(x.n||'').toLowerCase()===v.toLowerCase())){toast('Ya hay un álbum con ese nombre');return}ADB.put({...a,n:v});toast('Álbum renombrado')};
+$('#a-del').onclick=async()=>{const a=albs.find(x=>x.id===curAlb);if(!a)return;const l=infos.filter(i=>i.album===a.id);
+ if(await ask(`¿Borrar el álbum «${a.n}»${l.length?' y sus '+l.length+' elementos':''}? Se borrará para todo el equipo.`)){l.forEach(i=>IDB.del(i.id));ADB.del(a.id);curAlb=null;ireset();infoView();toast('Álbum borrado')}};
+$('#if').onsubmit=async e=>{e.preventDefault();const t=$('#i-t').value.trim();if(!t||!curAlb)return;
+ let foto=null;const fi=$('#i-f').files[0];
+ if(fi){try{foto=await imgData(fi)}catch(err){toast(err.message,5000);return}}
+ let enl=$('#i-l').value.trim();if(enl&&!/^https?:\/\//i.test(enl))enl='https://'+enl;
+ const old=iedit?infos.find(x=>x.id===iedit):null,o={...(old||{}),album:curAlb,titulo:t,texto:$('#i-x').value.trim(),enlace:enl,fecha:(old&&old.fecha)||now()};
+ if(foto)o.foto=foto;else if($('#i-nof')&&$('#i-nof').checked)delete o.foto;
+ IDB.put(o);toast(old?'Información actualizada':'Información guardada');ireset();$('#idet').open=false};
+$('#icancel').onclick=()=>{ireset();$('#idet').open=false};
+$('#dimg-x').onclick=()=>$('#dimg').close();$('#dimg-i').onclick=()=>$('#dimg').close();
+$('#t-inf').addEventListener('click',async e=>{
+ const al=e.target.closest('[data-al]');if(al){curAlb=al.dataset.al;ireset();infoView();scrollTo(0,0);return}
+ const bg=e.target.closest('[data-big]');if(bg){const i=infos.find(x=>x.id===bg.dataset.big);if(i){$('#dimg-i').src=i.foto;$('#dimg').showModal()}return}
+ const b=e.target.closest('[data-ia]');if(!b)return;const i=infos.find(x=>x.id===b.dataset.id);if(!i)return;
+ if(b.dataset.ia==='del'&&await ask(`¿Borrar «${i.titulo}»? Se borrará para todo el equipo.`)){IDB.del(i.id);toast('Borrado')}
+ if(b.dataset.ia==='ed'){iedit=i.id;$('#i-t').value=i.titulo||'';$('#i-x').value=i.texto||'';$('#i-l').value=i.enlace||'';$('#i-f').value='';
+  $('#i-prev').innerHTML=i.foto?`<div class="pv"><img src="${esc(i.foto)}" alt=""><div class="wd"><label><input type="checkbox" id="i-nof">Quitar la foto actual</label></div><p class="res">Si eliges otra foto, sustituye a la actual.</p></div>`:'';
+  $('#isum').textContent='Editando información';$('#isave').textContent='Guardar cambios';$('#icancel').hidden=false;$('#idet').open=true;$('#idet').scrollIntoView({block:'start'})}});
+ireset();infoView();
 hreset();
 resetForm();presetForm();
 sub();
@@ -455,18 +502,20 @@ const ccol=collection(fs,'equiposPrestamo');
 window.CDB={put:o=>{try{const {id,...d}=o;(id?setDoc(doc(ccol,id),d):addDoc(ccol,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(ccol,id)).catch(fail)};
 $('#out').onclick=()=>DB.logout();
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#l-err').textContent='';try{await signInWithEmailAndPassword(auth,$('#l-mail').value.trim(),$('#l-pass').value)}catch{$('#l-err').textContent='Correo o contraseña incorrectos.'}};
-const hpcol=collection(fs,'horariosPersonas'),hcol=collection(fs,'horarios');
+const hpcol=collection(fs,'horariosPersonas'),hcol=collection(fs,'horarios'),acol=collection(fs,'albumes'),icol=collection(fs,'info');
 const mk=c=>({put:o=>{try{const {id,...d}=o;(id?setDoc(doc(c,id),d):addDoc(c,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(c,id)).catch(fail)});
-window.PPDB=mk(hpcol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
+window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
 const DEF=[['miguel','Miguel','#2f6fd6'],['gonzalo','Gonzalo','#d6336c'],['diego','Diego','#f08c00'],['matias','Matias','#7048e8']];
-let seeded=false,unsub=null,unsubP=null,unsubC=null,unsubH=null,unsubHP=null;
-onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}if(unsubC){unsubC();unsubC=null}if(unsubH){unsubH();unsubH=null}if(unsubHP){unsubHP();unsubHP=null}
+let seeded=false,unsub=null,unsubP=null,unsubC=null,unsubH=null,unsubHP=null,unsubA=null,unsubI=null;
+onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}if(unsubC){unsubC();unsubC=null}if(unsubH){unsubH();unsubH=null}if(unsubHP){unsubHP();unsubHP=null}if(unsubA){unsubA();unsubA=null}if(unsubI){unsubI();unsubI=null}
+ if(u)unsubA=onSnapshot(acol,s=>onAlb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los álbumes ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
+ if(u)unsubI=onSnapshot(icol,s=>onInfo(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a la información ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubHP=onSnapshot(hpcol,s=>{if(s.empty&&!s.metadata.fromCache&&!seeded){seeded=true;DEF.forEach(([id,n,c],i)=>setDoc(doc(hpcol,id),{n,c,o:i}).catch(fail))}onPeople(s.docs.map(d=>({...d.data(),id:d.id})))},e=>toast('Sin acceso a los horarios ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubH=onSnapshot(hcol,s=>onShifts(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los horarios ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubC=onSnapshot(ccol,s=>onCat(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los equipos para prestar ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubP=onSnapshot(pcol,s=>onLoans(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los préstamos ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsub=onSnapshot(col,s=>onData(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,num:x.num||0,motivo:x.motivo??''}})),e=>toast('Sin acceso a las averías ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([])}});
+ else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([])}});
 }
 </script>
 </body></html>
