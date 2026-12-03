@@ -175,6 +175,11 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <label class="w">Sala<select id="v-sala"></select></label>
 <label class="w">Notas (opcional)<textarea id="v-nt" style="min-height:56px"></textarea></label></div>
 <button class="btn p big" id="vsave">Guardar equipo</button><button type="button" id="vcancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
+<details id="vimp" class="card"><summary>Pegar una lista de equipos</summary>
+<p class="sub">Copia de Excel las columnas <b>equipo</b> y <b>nº RTVE / nº de serie</b> (y si quieres una tercera con <b>dónde está</b>) y pégalas aquí. Una línea por equipo; la fila de títulos se ignora.</p>
+<textarea id="v-imp" style="min-height:170px" placeholder="Ejemplo:&#10;Yamaha ha8	639773&#10;denon dn951fa	209467"></textarea>
+<p class="res" id="v-impr" style="margin-top:8px"></p>
+<button type="button" class="btn p big" id="v-impb">Añadir a esta sala</button></details>
 <div class="bar2"><input id="v-q2" type="search" placeholder="Buscar en esta sala…"></div>
 <div id="vlist"></div></div>
 <datalist id="dl-inv"></datalist></section>
@@ -424,6 +429,18 @@ $('#vf').onsubmit=async e=>{e.preventDefault();const n=$('#v-n').value.trim();if
  VDB.put(o);const mv=old&&old.sala!==sala;
  toast(mv?`Guardado y movido a ${sName(sala)}`:old?'Equipo actualizado':'Equipo añadido');vreset();if(old)$('#vdet').open=false;else $('#v-n').focus()};
 $('#vcancel').onclick=()=>{vreset();$('#vdet').open=false};
+const impRows=()=>{const t=$('#v-imp').value,tab=t.includes('\t'),cl=s=>(s||'').replace(/\s+/g,' ').trim();
+ const r=t.split(/\r?\n/).map(l=>{const c=tab?l.split('\t'):l.trim().split(/\s{2,}/);return {n:cl(c[0]),e:cl(c[1]),d:cl(c.slice(2).join(' '))}}).filter(x=>x.n||x.e);
+ if(r.length&&/^equipos?$/i.test(r[0].n))r.shift();return r};
+const impInfo=()=>{const r=impRows(),ex=new Set(inv.map(x=>(x.e||'').toLowerCase()).filter(Boolean)),rep=r.filter(x=>x.e&&ex.has(x.e.toLowerCase())).length,sin=r.filter(x=>!x.e).length;
+ $('#v-impr').textContent=r.length?`${r.length} equipos detectados${sin?`, ${sin} sin número`:''}${rep?`. ${rep} ya están en el inventario (con el mismo número) y no se volverán a añadir`:''}.`:'';return {r,ex}};
+$('#v-imp').oninput=impInfo;
+$('#v-impb').onclick=async()=>{if(!curSala)return;const {r,ex}=impInfo(),nuevos=r.filter(x=>!(x.e&&ex.has(x.e.toLowerCase())));
+ if(!r.length){toast('Pega primero la lista');$('#v-imp').focus();return}
+ if(!nuevos.length){toast('Todos esos equipos ya están en el inventario');return}
+ if(!await ask(`¿Añadir ${nuevos.length} equipos a la sala «${sName(curSala)}»?`))return;
+ const f=now();VDB.bulk(nuevos.map(x=>({n:x.n||'(sin nombre)',e:x.e,d:x.d,nt:'',sala:curSala,fecha:f})));
+ toast(`${nuevos.length} equipos añadidos a ${sName(curSala)}`);$('#v-imp').value='';$('#v-impr').textContent='';$('#vimp').open=false};
 $('#v-q').oninput=invView;$('#v-q2').oninput=invView;
 $('#t-inv').addEventListener('click',async e=>{
  const sl=e.target.closest('[data-sl]');if(sl){curSala=sl.dataset.sl;$('#v-q2').value='';vreset();invView();scrollTo(0,0);return}
@@ -637,7 +654,7 @@ const fcol=collection(fs,'infoArchivos'),CHK=700000;
 window.FDB={save:async(id,b64)=>{const n=Math.ceil(b64.length/CHK);for(let i=0;i<n;i+=3){const b=writeBatch(fs);for(let k=i;k<Math.min(n,i+3);k++)b.set(doc(fcol,id+'_'+k),{k:id,i:k,d:b64.slice(k*CHK,(k+1)*CHK)});await b.commit()}},
  get:async(id,n)=>{let t='';for(let i=0;i<n;i++){const x=await getDoc(doc(fcol,id+'_'+i));if(!x.exists())throw new Error('Faltan partes del PDF');t+=x.data().d}return t},
  del:(id,n)=>run(Array.from({length:n},(_,i)=>b=>b.delete(doc(fcol,id+'_'+i)))).catch(fail)};
-window.FODB=mk(fcol);window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.SDB=mk(scol);window.VDB=mk(vcol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
+window.FODB=mk(fcol);window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.SDB=mk(scol);window.VDB={...mk(vcol),bulk:a=>run(a.map(x=>{const r=doc(vcol);return b=>b.set(r,x)})).catch(fail)};window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
 const DEF=[['miguel','Miguel','#2f6fd6'],['gonzalo','Gonzalo','#d6336c'],['diego','Diego','#f08c00'],['matias','Matias','#7048e8']];
 let seeded=false,subs=[];
 onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;subs.forEach(f=>f());subs=[];
