@@ -79,6 +79,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 @media(max-width:560px){.ch.fs{font-size:.54rem}}
 .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.al{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:0 0 10px;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer}.al img,.al .ph{width:100%;height:110px;object-fit:cover;display:block}.al .ph{display:flex;align-items:center;justify-content:center;background:var(--sel);color:var(--pri);font-size:2.2rem;font-weight:700}.al b,.al .c{padding:0 10px}.al b{margin-top:6px;overflow-wrap:anywhere}.al .c{color:var(--mut);font-size:.82rem}
 .ph1{max-width:100%;max-height:240px;border-radius:6px;display:block;margin:8px 0;cursor:zoom-in}.alh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.alh h2{flex:1;min-width:120px;margin:0;overflow-wrap:anywhere}.pv img{max-width:140px;max-height:100px;border-radius:6px;display:block;margin-bottom:6px}
+.pdfr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;margin:8px 0}.pdfr .tx{flex:1;min-width:140px;overflow-wrap:anywhere;font-weight:600}.pdfr .mut{display:block;font-weight:400;color:var(--mut);font-size:.82rem}.pdfr .btn{padding:6px 12px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
@@ -166,6 +167,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <label>Texto (opcional)<textarea id="i-x"></textarea></label>
 <label>Enlace (opcional)<input id="i-l" inputmode="url" autocomplete="off" placeholder="https://…"></label>
 <label>Foto (opcional)<input id="i-f" type="file" accept="image/*"></label>
+<label>PDF (opcional, máximo 5 MB)<input id="i-p" type="file" accept="application/pdf,.pdf"></label>
 <div id="i-prev"></div>
 <button class="btn p big" id="isave">Guardar</button><button type="button" id="icancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
 <div id="ilist"></div></div></section>
@@ -436,7 +438,11 @@ $('#x-hxlsx').onclick=async()=>{try{
 /* ===== Información (álbumes) ===== */
 let albs=[],infos=[],curAlb=null,iedit=null;
 const imgData=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=()=>ko(new Error('No se ha podido leer el archivo'));r.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error('No se ha podido leer la imagen'));im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>700000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u)};im.src=r.result};r.readAsDataURL(f)});
-const icard=i=>`<article class="rec" style="border-left-color:var(--pri)"><div class="rh"><b>${esc(i.titulo)}</b></div>${i.foto?`<img class="ph1" src="${esc(i.foto)}" alt="${esc(i.titulo)}" data-big="${esc(i.id)}">`:''}${i.texto?`<p style="white-space:pre-wrap">${esc(i.texto)}</p>`:''}${i.enlace?`<p><a href="${esc(i.enlace)}" target="_blank" rel="noopener" style="color:var(--pri);font-weight:600;overflow-wrap:anywhere">${esc(i.enlace)}</a></p>`:''}<div class="acts"><button class="btn" data-ia="ed" data-id="${esc(i.id)}">Editar</button><button class="btn d" data-ia="del" data-id="${esc(i.id)}">Borrar</button></div></article>`;
+const PDFMAX=5*1024*1024,CHK=700000,fsz=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const pdfB64=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=()=>ko(new Error('No se ha podido leer el PDF'));r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(f)});
+const pdfBlob=async p=>{const bin=atob(await FDB.get(p.id,p.n)),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:'application/pdf'})};
+const idel=i=>{if(i.pdf)FDB.del(i.pdf.id,i.pdf.n);IDB.del(i.id)};
+const icard=i=>`<article class="rec" style="border-left-color:var(--pri)"><div class="rh"><b>${esc(i.titulo)}</b></div>${i.foto?`<img class="ph1" src="${esc(i.foto)}" alt="${esc(i.titulo)}" data-big="${esc(i.id)}">`:''}${i.texto?`<p style="white-space:pre-wrap">${esc(i.texto)}</p>`:''}${i.pdf?`<div class="pdfr"><span class="tx">📄 ${esc(i.pdf.name)}<span class="mut">PDF · ${fsz(i.pdf.size)}</span></span><button class="btn p" data-ia="pdf" data-id="${esc(i.id)}">Abrir</button><button class="btn" data-ia="pdfdl" data-id="${esc(i.id)}">Descargar</button></div>`:''}${i.enlace?`<p><a href="${esc(i.enlace)}" target="_blank" rel="noopener" style="color:var(--pri);font-weight:600;overflow-wrap:anywhere">${esc(i.enlace)}</a></p>`:''}<div class="acts"><button class="btn" data-ia="ed" data-id="${esc(i.id)}">Editar</button><button class="btn d" data-ia="del" data-id="${esc(i.id)}">Borrar</button></div></article>`;
 function onAlb(a){albs=a.sort((x,y)=>(x.n||'').localeCompare(y.n||'','es'));infoView()}
 function onInfo(a){infos=a;infoView()}
 function infoView(){if(curAlb&&!albs.some(a=>a.id===curAlb)){curAlb=null;ireset()}
@@ -453,13 +459,23 @@ $('#a-back').onclick=()=>{curAlb=null;ireset();infoView();scrollTo(0,0)};
 $('#a-ren').onclick=()=>{const a=albs.find(x=>x.id===curAlb);if(!a)return;const v=(prompt('Nuevo nombre del álbum',a.n)||'').trim();if(!v||v===a.n)return;
  if(albs.some(x=>x.id!==a.id&&(x.n||'').toLowerCase()===v.toLowerCase())){toast('Ya hay un álbum con ese nombre');return}ADB.put({...a,n:v});toast('Álbum renombrado')};
 $('#a-del').onclick=async()=>{const a=albs.find(x=>x.id===curAlb);if(!a)return;const l=infos.filter(i=>i.album===a.id);
- if(await ask(`¿Borrar el álbum «${a.n}»${l.length?' y sus '+l.length+' elementos':''}? Se borrará para todo el equipo.`)){l.forEach(i=>IDB.del(i.id));ADB.del(a.id);curAlb=null;ireset();infoView();toast('Álbum borrado')}};
+ if(await ask(`¿Borrar el álbum «${a.n}»${l.length?' y sus '+l.length+' elementos':''}? Se borrará para todo el equipo.`)){l.forEach(idel);ADB.del(a.id);curAlb=null;ireset();infoView();toast('Álbum borrado')}};
 $('#if').onsubmit=async e=>{e.preventDefault();const t=$('#i-t').value.trim();if(!t||!curAlb)return;
+ const pf=$('#i-p').files[0];
+ if(pf){if(!(pf.type==='application/pdf'||/\.pdf$/i.test(pf.name))){toast('El archivo no es un PDF');return}
+  if(pf.size>PDFMAX){toast(`El PDF pesa ${fsz(pf.size)} y el máximo es 5 MB`,6000);return}}
  let foto=null;const fi=$('#i-f').files[0];
  if(fi){try{foto=await imgData(fi)}catch(err){toast(err.message,5000);return}}
  let enl=$('#i-l').value.trim();if(enl&&!/^https?:\/\//i.test(enl))enl='https://'+enl;
  const old=iedit?infos.find(x=>x.id===iedit):null,o={...(old||{}),album:curAlb,titulo:t,texto:$('#i-x').value.trim(),enlace:enl,fecha:(old&&old.fecha)||now()};
  if(foto)o.foto=foto;else if($('#i-nof')&&$('#i-nof').checked)delete o.foto;
+ const oldPdf=old&&old.pdf;
+ if(pf){const bt=$('#isave');bt.disabled=true;toast('Subiendo el PDF…',60000);
+  try{const b64=await pdfB64(pf),pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await FDB.save(pid,b64);o.pdf={id:pid,name:pf.name,size:pf.size,n:Math.ceil(b64.length/CHK)}}
+  catch(err){toast('No se ha podido subir el PDF: '+(err&&(err.code||err.message)||err),8000);bt.disabled=false;return}
+  bt.disabled=false}
+ else if($('#i-nop')&&$('#i-nop').checked)delete o.pdf;
+ if(oldPdf&&(pf||!o.pdf))FDB.del(oldPdf.id,oldPdf.n);
  IDB.put(o);toast(old?'Información actualizada':'Información guardada');ireset();$('#idet').open=false};
 $('#icancel').onclick=()=>{ireset();$('#idet').open=false};
 $('#dimg-x').onclick=()=>$('#dimg').close();$('#dimg-i').onclick=()=>$('#dimg').close();
@@ -467,9 +483,14 @@ $('#t-inf').addEventListener('click',async e=>{
  const al=e.target.closest('[data-al]');if(al){curAlb=al.dataset.al;ireset();infoView();scrollTo(0,0);return}
  const bg=e.target.closest('[data-big]');if(bg){const i=infos.find(x=>x.id===bg.dataset.big);if(i){$('#dimg-i').src=i.foto;$('#dimg').showModal()}return}
  const b=e.target.closest('[data-ia]');if(!b)return;const i=infos.find(x=>x.id===b.dataset.id);if(!i)return;
- if(b.dataset.ia==='del'&&await ask(`¿Borrar «${i.titulo}»? Se borrará para todo el equipo.`)){IDB.del(i.id);toast('Borrado')}
+ if(b.dataset.ia==='pdf'||b.dataset.ia==='pdfdl'){if(!i.pdf)return;const open=b.dataset.ia==='pdf',w=open?window.open('','_blank'):null;
+  try{toast('Cargando el PDF…',30000);const u=URL.createObjectURL(await pdfBlob(i.pdf));$('#toast').classList.remove('on');
+   if(open&&w)w.location.href=u;else{const a=document.createElement('a');a.href=u;a.download=i.pdf.name;if(open)a.target='_blank';a.click()}
+   setTimeout(()=>URL.revokeObjectURL(u),120000)}
+  catch(err){if(w)w.close();toast('No se ha podido abrir el PDF: '+(err&&(err.code||err.message)||err)+'. Si no tienes conexión, inténtalo con ella.',8000)}return}
+ if(b.dataset.ia==='del'&&await ask(`¿Borrar «${i.titulo}»? Se borrará para todo el equipo.`)){idel(i);toast('Borrado')}
  if(b.dataset.ia==='ed'){iedit=i.id;$('#i-t').value=i.titulo||'';$('#i-x').value=i.texto||'';$('#i-l').value=i.enlace||'';$('#i-f').value='';
-  $('#i-prev').innerHTML=i.foto?`<div class="pv"><img src="${esc(i.foto)}" alt=""><div class="wd"><label><input type="checkbox" id="i-nof">Quitar la foto actual</label></div><p class="res">Si eliges otra foto, sustituye a la actual.</p></div>`:'';
+  $('#i-prev').innerHTML=(i.foto?`<div class="pv"><img src="${esc(i.foto)}" alt=""><div class="wd"><label><input type="checkbox" id="i-nof">Quitar la foto actual</label></div><p class="res">Si eliges otra foto, sustituye a la actual.</p></div>`:'')+(i.pdf?`<div class="pv"><p class="res" style="margin:0 0 4px">📄 ${esc(i.pdf.name)} (${fsz(i.pdf.size)})</p><div class="wd"><label><input type="checkbox" id="i-nop">Quitar el PDF actual</label></div><p class="res">Si eliges otro PDF, sustituye al actual.</p></div>`:'');
   $('#isum').textContent='Editando información';$('#isave').textContent='Guardar cambios';$('#icancel').hidden=false;$('#idet').open=true;$('#idet').scrollIntoView({block:'start'})}});
 ireset();infoView();
 hreset();
@@ -480,7 +501,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,addDoc,deleteDoc,onSnapshot,getDocs,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,addDoc,deleteDoc,onSnapshot,getDocs,getDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 /* ===== PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE (los valores entre comillas) ===== */
 const firebaseConfig={apiKey:"AIzaSyACS5v0pL5BjYFy81hZMfoMoMQOC_MAlKU",authDomain:"registro-de-averias.firebaseapp.com",projectId:"registro-de-averias",storageBucket:"registro-de-averias.firebasestorage.app",messagingSenderId:"654117606010",appId:"1:654117606010:web:53574152d858d02b1e61c3"};
 /* ================================================================================ */
@@ -504,6 +525,10 @@ $('#out').onclick=()=>DB.logout();
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#l-err').textContent='';try{await signInWithEmailAndPassword(auth,$('#l-mail').value.trim(),$('#l-pass').value)}catch{$('#l-err').textContent='Correo o contraseña incorrectos.'}};
 const hpcol=collection(fs,'horariosPersonas'),hcol=collection(fs,'horarios'),acol=collection(fs,'albumes'),icol=collection(fs,'info');
 const mk=c=>({put:o=>{try{const {id,...d}=o;(id?setDoc(doc(c,id),d):addDoc(c,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(c,id)).catch(fail)});
+const fcol=collection(fs,'infoArchivos'),CHK=700000;
+window.FDB={save:async(id,b64)=>{const n=Math.ceil(b64.length/CHK);for(let i=0;i<n;i+=3){const b=writeBatch(fs);for(let k=i;k<Math.min(n,i+3);k++)b.set(doc(fcol,id+'_'+k),{k:id,i:k,d:b64.slice(k*CHK,(k+1)*CHK)});await b.commit()}},
+ get:async(id,n)=>{let t='';for(let i=0;i<n;i++){const x=await getDoc(doc(fcol,id+'_'+i));if(!x.exists())throw new Error('Faltan partes del PDF');t+=x.data().d}return t},
+ del:(id,n)=>run(Array.from({length:n},(_,i)=>b=>b.delete(doc(fcol,id+'_'+i)))).catch(fail)};
 window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
 const DEF=[['miguel','Miguel','#2f6fd6'],['gonzalo','Gonzalo','#d6336c'],['diego','Diego','#f08c00'],['matias','Matias','#7048e8']];
 let seeded=false,unsub=null,unsubP=null,unsubC=null,unsubH=null,unsubHP=null,unsubA=null,unsubI=null;
