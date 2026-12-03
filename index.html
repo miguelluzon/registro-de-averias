@@ -15,7 +15,7 @@ header{background:var(--sf);border-bottom:1px solid var(--ln)}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;overflow-x:auto;scrollbar-width:none;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}nav::-webkit-scrollbar{display:none}
 nav button{flex:1 0 auto;white-space:nowrap;border:0;background:none;color:var(--mut);font:inherit;font-size:.85rem;padding:14px 13px;cursor:pointer;border-top:3px solid transparent}
 nav button.on{color:var(--pri);font-weight:650;border-top-color:var(--pri)}
-@media(min-width:760px){body{padding-bottom:0}nav{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--ln);padding:0 calc(50% - 450px)}nav button{flex:none;padding:13px 22px;font-size:.95rem;border-top:0;border-bottom:3px solid transparent}nav button.on{border-bottom-color:var(--pri)}}
+@media(min-width:760px){body{padding-bottom:0}nav{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--ln);padding:0 calc(50% - 450px)}nav button{flex:none;padding:13px 18px;font-size:.95rem;border-top:0;border-bottom:3px solid transparent}nav button.on{border-bottom-color:var(--pri)}}
 main{max-width:900px;margin:0 auto;padding:16px}
 .tab{display:none}.tab.on{display:block}
 .card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:16px;margin-bottom:14px}
@@ -83,10 +83,11 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .rec.grp{border-left-color:var(--pri)}.rec.gi{margin:10px 0 0;padding:12px 14px;background:var(--bg)}
 .seg4{grid-template-columns:repeat(2,1fr)}#s-k.on{border-color:#f5c518;box-shadow:inset 0 -4px #f5c518}
 @media(min-width:620px){.seg4{grid-template-columns:repeat(4,1fr)}}
+.al .c{margin-top:6px}.rec.inv{border-left-color:var(--pri)}.bjo select{display:inline-block;width:auto;min-width:140px;margin:0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
-<nav><button data-t="reg" class="on">Nueva</button><button data-t="his">Registro</button><button data-t="est">Estado</button><button data-t="cal">Calendario</button><button data-t="pre">Préstamos</button><button data-t="inf">Información</button><button data-t="dat">Datos</button></nav>
+<nav><button data-t="reg" class="on">Nueva</button><button data-t="his">Registro</button><button data-t="est">Estado</button><button data-t="cal">Calendario</button><button data-t="pre">Préstamos</button><button data-t="inv">Inventario</button><button data-t="inf">Información</button><button data-t="dat">Datos</button></nav>
 <main>
 <section id="t-reg" class="tab on"><form id="frm" class="card">
 <h2 id="ftitle">Nueva avería</h2><p class="sub">Rellena lo básico; el resto puedes completarlo después.</p>
@@ -161,6 +162,22 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div class="seg"><button id="ps-n" data-ps="N" class="on">Prestados<b id="pcn">0</b></button><button id="ps-r" data-ps="R">Devueltos<b id="pcr">0</b></button></div>
 <div class="bar2"><input id="p-q" type="search" placeholder="Buscar por objeto, persona o teléfono…"></div>
 <div id="plist"></div></section>
+<section id="t-inv" class="tab">
+<div id="inv-home"><form id="rf" class="card"><h2>Inventario</h2><p class="sub">Crea las salas que quieras (por ejemplo T005) y guarda dentro los equipos que hay en cada una.</p>
+<div class="eqadd"><input id="r-n" required autocomplete="off" placeholder="Nombre de la sala (ej.: T005)" aria-label="Nombre de la sala"><button class="btn p">Crear sala</button></div></form>
+<div class="bar2"><input id="v-q" type="search" placeholder="Buscar un equipo en todas las salas (nombre, etiqueta, nº de serie…)"></div>
+<div id="vres"></div><div id="rgrid" class="ag"></div></div>
+<div id="inv-sala" hidden><div class="alh"><button class="btn" id="r-back">‹ Salas</button><h2 id="r-title"></h2><button class="btn" id="r-ren">Renombrar</button><button class="btn d" id="r-del">Borrar sala</button></div>
+<details id="vdet" class="card"><summary id="vsum">Añadir equipo</summary><form id="vf"><div class="g">
+<label>Equipo<input id="v-n" list="dl-inv" required autocomplete="off" placeholder="Ej.: Monitor, Cámara…"></label>
+<label>Etiqueta de RTVE / Nº de serie (opcional)<input id="v-e" autocomplete="off"></label>
+<label class="w">Dónde se ha puesto (opcional)<input id="v-d" autocomplete="off" placeholder="Ej.: rack 2, mesa del fondo, armario…"></label>
+<label class="w">Sala<select id="v-sala"></select></label>
+<label class="w">Notas (opcional)<textarea id="v-nt" style="min-height:56px"></textarea></label></div>
+<button class="btn p big" id="vsave">Guardar equipo</button><button type="button" id="vcancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
+<div class="bar2"><input id="v-q2" type="search" placeholder="Buscar en esta sala…"></div>
+<div id="vlist"></div></div>
+<datalist id="dl-inv"></datalist></section>
 <section id="t-inf" class="tab">
 <div id="inf-home"><form id="af" class="card"><h2>Información</h2><p class="sub">Crea álbumes y guarda dentro la información que quieras: notas, enlaces y fotos.</p>
 <div class="eqadd"><input id="a-n" required autocomplete="off" placeholder="Nombre del álbum (ej.: Contactos, Manuales…)" aria-label="Nombre del álbum"><button class="btn p">Crear álbum</button></div></form>
@@ -178,9 +195,9 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 
 <section id="t-dat" class="tab"><div class="card"><h2>Excel y copia de seguridad</h2>
 <p class="sub">Los datos se guardan en la nube y los ve todo el equipo. Descarga una copia de vez en cuando.</p>
-<div class="acts"><button class="btn p" id="x-csv">Excel de averías (.csv)</button><button class="btn" id="x-pcsv">Excel de préstamos (.csv)</button><button class="btn" id="x-json">Copia de seguridad (.json)</button><button class="btn" onclick="$('#imp').click()">Restaurar copia</button></div>
+<div class="acts"><button class="btn p" id="x-csv">Excel de averías (.csv)</button><button class="btn" id="x-pcsv">Excel de préstamos (.csv)</button><button class="btn" id="x-icsv">Excel de inventario (.csv)</button><button class="btn" id="x-json">Copia de seguridad (.json)</button><button class="btn" onclick="$('#imp').click()">Restaurar copia</button></div>
 <input id="imp" type="file" accept=".json,application/json" hidden></div>
-<div class="card"><h2>Borrar todo</h2><p class="sub">Elimina todas las averías para todo el equipo. Los préstamos no se tocan.</p><button class="btn d" id="wipe">Borrar todo</button></div>
+<div class="card"><h2>Borrar todo</h2><p class="sub">Elimina todas las averías para todo el equipo. Los préstamos y el inventario no se tocan.</p><button class="btn d" id="wipe">Borrar todo</button></div>
 <div class="card"><h2>Sesión</h2><p class="sub">Los datos se comparten con todo el equipo y también funcionan sin conexión.</p><button class="btn" id="out">Cerrar sesión</button></div></section>
 </main>
 <div id="login" class="lg" hidden><form id="lf" class="card"><h2>Acceso del equipo</h2><p class="sub">Entra con el correo y la contraseña del equipo.</p><label>Correo<input id="l-mail" type="email" autocomplete="username" required></label><label>Contraseña<input id="l-pass" type="password" autocomplete="current-password" required></label><p id="l-err" class="res" style="color:var(--bad)"></p><button class="btn p big">Entrar</button></form></div>
@@ -368,6 +385,59 @@ $('#x-pcsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replac
  const H=['Objeto','Persona','Teléfono','Correo','Fecha préstamo','Estado','Fecha devolución','Notas'];
  const r=[...loans].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(l=>[l.obj,l.per,l.tel,l.correo,l.fecha.replace('T',' '),isDev(l)?'Devuelto':'Prestado',(l.fechaDev||'').replace('T',' '),l.nota].map(q).join(';'));
  dl(`prestamos-${day()}.csv`,'\ufeff'+[H.map(q).join(';'),...r].join('\r\n'),'text/csv')};
+/* ===== Inventario (salas) ===== */
+let salas=[],inv=[],curSala=null,vedit=null;
+const ncmp=(a,b)=>String(a||'').localeCompare(String(b||''),'es',{numeric:true,sensitivity:'base'});
+const sName=id=>(salas.find(s=>s.id===id)||{}).n||'(sala borrada)';
+const vsort=(a,b)=>ncmp(a.n,b.n)||ncmp(a.e,b.e);
+const vmatch=(x,q)=>!q||[x.n,x.e,x.d,x.nt,sName(x.sala)].join(' ').toLowerCase().includes(q);
+function onSalas(a){salas=a.sort((x,y)=>ncmp(x.n,y.n));invView()}
+function onInv(a){inv=a;invView()}
+const vcard=(x,showSala)=>{const otras=salas.filter(s=>s.id!==x.sala);return `<article class="rec inv"><div class="rh"><b>${esc(x.n)}</b></div><dl class="dl">${showSala?`<dt>Sala</dt><dd>${esc(sName(x.sala))}</dd>`:''}${x.e?`<dt>Etiqueta / Nº serie</dt><dd>${esc(x.e)}</dd>`:''}${x.d?`<dt>Dónde está</dt><dd>${esc(x.d)}</dd>`:''}</dl>${x.nt?`<p style="white-space:pre-wrap">${esc(x.nt)}</p>`:''}
+<div class="acts"><button class="btn" data-va="ed" data-id="${esc(x.id)}">Editar</button>${otras.length?`<button class="btn" data-va="mv" data-id="${esc(x.id)}" aria-expanded="false">Mover de sala</button>`:''}<button class="btn d" data-va="del" data-id="${esc(x.id)}">Borrar</button></div>
+${otras.length?`<div class="bjo" hidden><span>Mover a:</span><select class="v-to" aria-label="Sala de destino">${otras.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('')}</select><button class="btn p" data-va="mvok" data-id="${esc(x.id)}">Mover</button></div>`:''}</article>`};
+function invView(){if(curSala&&!salas.some(s=>s.id===curSala)){curSala=null;vreset()}
+ $('#inv-home').hidden=!!curSala;$('#inv-sala').hidden=!curSala;
+ $('#dl-inv').innerHTML=[...new Set(inv.map(x=>x.n))].sort(ncmp).map(n=>`<option value="${esc(n)}">`).join('');
+ if(!curSala){const q=$('#v-q').value.toLowerCase().trim();
+  if(q){const l=inv.filter(x=>vmatch(x,q)).sort((a,b)=>ncmp(sName(a.sala),sName(b.sala))||vsort(a,b));$('#rgrid').hidden=true;
+   $('#vres').innerHTML=`<p class="res">${l.length} ${l.length===1?'equipo encontrado':'equipos encontrados'}</p>`+(l.map(x=>vcard(x,true)).join('')||'<div class="card sub">No hay equipos que coincidan.</div>');return}
+  $('#vres').innerHTML='';$('#rgrid').hidden=false;
+  $('#rgrid').innerHTML=salas.map(s=>{const c=inv.filter(x=>x.sala===s.id).length;return `<button class="al" data-sl="${esc(s.id)}"><span class="ph">${esc(s.n)}</span><span class="c">${c} ${c===1?'equipo':'equipos'}</span></button>`}).join('')||'<div class="card sub" style="grid-column:1/-1">Todavía no hay salas. Crea la primera arriba.</div>';return}
+ $('#r-title').textContent=sName(curSala);
+ const q=$('#v-q2').value.toLowerCase().trim(),all=inv.filter(x=>x.sala===curSala),l=all.filter(x=>vmatch(x,q)).sort(vsort);
+ $('#vlist').innerHTML=(all.length?`<p class="res">${q?l.length+' de '+all.length:all.length} ${all.length===1?'equipo':'equipos'}</p>`:'')+(l.map(x=>vcard(x)).join('')||`<div class="card sub">${q?'No hay equipos que coincidan.':'Esta sala está vacía. Añade equipos arriba.'}</div>`)}
+function vreset(){vedit=null;$('#vf').reset();$('#v-sala').innerHTML=salas.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('');if(curSala)$('#v-sala').value=curSala;$('#vsave').textContent='Guardar equipo';$('#vcancel').hidden=true;$('#vsum').textContent='Añadir equipo'}
+$('#rf').onsubmit=e=>{e.preventDefault();const n=$('#r-n').value.trim();if(!n)return;
+ if(salas.some(s=>(s.n||'').toLowerCase()===n.toLowerCase())){toast('Ya hay una sala con ese nombre');return}
+ SDB.put({n});toast('Sala creada');$('#rf').reset()};
+$('#r-back').onclick=()=>{curSala=null;vreset();$('#vdet').open=false;invView();scrollTo(0,0)};
+$('#r-ren').onclick=()=>{const s=salas.find(x=>x.id===curSala);if(!s)return;const v=(prompt('Nuevo nombre de la sala',s.n)||'').trim();if(!v||v===s.n)return;
+ if(salas.some(x=>x.id!==s.id&&(x.n||'').toLowerCase()===v.toLowerCase())){toast('Ya hay una sala con ese nombre');return}SDB.put({...s,n:v});toast('Sala renombrada')};
+$('#r-del').onclick=async()=>{const s=salas.find(x=>x.id===curSala);if(!s)return;const l=inv.filter(x=>x.sala===s.id);
+ if(await ask(l.length?`La sala «${s.n}» tiene ${l.length} ${l.length===1?'equipo':'equipos'}. Si quieres conservarlos, muévelos antes a otra sala. ¿Borrar la sala y sus equipos para todo el equipo?`:`¿Borrar la sala «${s.n}»?`)){l.forEach(x=>VDB.del(x.id));SDB.del(s.id);curSala=null;vreset();invView();toast('Sala borrada')}};
+$('#vf').onsubmit=async e=>{e.preventDefault();const n=$('#v-n').value.trim();if(!n)return;const sala=$('#v-sala').value||curSala;if(!sala)return;
+ const old=vedit?inv.find(x=>x.id===vedit):null,o={...(old||{}),n,e:$('#v-e').value.trim(),d:$('#v-d').value.trim(),nt:$('#v-nt').value.trim(),sala};
+ if(!o.fecha)o.fecha=now();
+ const dup=o.e&&inv.find(x=>x.id!==o.id&&(x.e||'').toLowerCase()===o.e.toLowerCase());
+ if(dup&&!await ask(`Ya hay un equipo con la etiqueta / nº de serie «${o.e}» (${dup.n}, en ${sName(dup.sala)}). ¿Guardarlo igualmente?`))return;
+ VDB.put(o);const mv=old&&old.sala!==sala;
+ toast(mv?`Guardado y movido a ${sName(sala)}`:old?'Equipo actualizado':'Equipo añadido');vreset();if(old)$('#vdet').open=false;else $('#v-n').focus()};
+$('#vcancel').onclick=()=>{vreset();$('#vdet').open=false};
+$('#v-q').oninput=invView;$('#v-q2').oninput=invView;
+$('#t-inv').addEventListener('click',async e=>{
+ const sl=e.target.closest('[data-sl]');if(sl){curSala=sl.dataset.sl;$('#v-q2').value='';vreset();invView();scrollTo(0,0);return}
+ const b=e.target.closest('[data-va]');if(!b)return;const x=inv.find(y=>y.id===b.dataset.id);if(!x)return;const a=b.dataset.va;
+ if(a==='mv'){const pn=b.closest('.rec').querySelector('.bjo');pn.hidden=!pn.hidden;b.setAttribute('aria-expanded',String(!pn.hidden))}
+ if(a==='mvok'){const to=b.closest('.bjo').querySelector('.v-to').value;if(to){VDB.put({...x,sala:to});toast(`«${x.n}» movido a ${sName(to)}`)}}
+ if(a==='del'&&await ask(`¿Borrar «${x.n}»${x.e?' ('+x.e+')':''} del inventario? Se borrará para todo el equipo.`)){VDB.del(x.id);toast('Equipo borrado')}
+ if(a==='ed'){if(curSala!==x.sala){curSala=x.sala;$('#v-q2').value='';invView()}vreset();vedit=x.id;
+  $('#v-n').value=x.n||'';$('#v-e').value=x.e||'';$('#v-d').value=x.d||'';$('#v-nt').value=x.nt||'';$('#v-sala').value=x.sala;
+  $('#vsum').textContent='Editando equipo';$('#vsave').textContent='Guardar cambios';$('#vcancel').hidden=false;$('#vdet').open=true;$('#vdet').scrollIntoView({block:'start'})}});
+$('#x-icsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
+ const H=['Sala','Equipo','Etiqueta RTVE / Nº serie','Dónde está','Notas'];
+ const r=[...inv].sort((a,b)=>ncmp(sName(a.sala),sName(b.sala))||vsort(a,b)).map(x=>[sName(x.sala),x.n,x.e,x.d,x.nt].map(q).join(';'));
+ dl(`inventario-${day()}.csv`,'\ufeff'+[H.map(q).join(';'),...r].join('\r\n'),'text/csv')};
 /* ===== Horarios del equipo ===== */
 let people=[],shifts=[],hedit=null;
 const pOf=id=>people.find(p=>p.id===id),pName=id=>(pOf(id)||{}).n||'(persona borrada)',pCol=id=>(pOf(id)||{}).c||'#888888';
@@ -530,6 +600,7 @@ $('#t-inf').addEventListener('click',async e=>{
   $('#i-prev').innerHTML=(ph.length?`<div class="pv"><p class="res" style="margin:0 0 6px">Fotos actuales (marca las que quieras quitar):</p><div class="gal">${ph.map(p=>`<label class="gl"><img src="${esc(p.src)}" alt=""><span><input type="checkbox" class="i-rmf" value="${esc(p.id)}">Quitar</span></label>`).join('')}</div></div>`:'')+(pl.length?`<div class="pv"><p class="res" style="margin:0 0 4px">PDFs actuales (marca los que quieras quitar):</p>${pl.map(p=>`<label class="gl2"><input type="checkbox" class="i-rmp" value="${esc(p.id)}">📄 ${esc(p.name)} (${fsz(p.size)})</label>`).join('')}</div>`:'')+((ph.length||pl.length)?'<p class="res">Lo que elijas abajo se añade a lo que ya hay.</p>':'');
   $('#isum').textContent='Editando información';$('#isave').textContent='Guardar cambios';$('#icancel').hidden=false;$('#idet').open=true;$('#idet').scrollIntoView({block:'start'})}});
 ireset();infoView();
+vreset();invView();
 hreset();
 resetForm();presetForm();
 sub();
@@ -560,25 +631,29 @@ const ccol=collection(fs,'equiposPrestamo');
 window.CDB={put:o=>{try{const {id,...d}=o;(id?setDoc(doc(ccol,id),d):addDoc(ccol,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(ccol,id)).catch(fail)};
 $('#out').onclick=()=>DB.logout();
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#l-err').textContent='';try{await signInWithEmailAndPassword(auth,$('#l-mail').value.trim(),$('#l-pass').value)}catch{$('#l-err').textContent='Correo o contraseña incorrectos.'}};
-const hpcol=collection(fs,'horariosPersonas'),hcol=collection(fs,'horarios'),acol=collection(fs,'albumes'),icol=collection(fs,'info');
+const hpcol=collection(fs,'horariosPersonas'),hcol=collection(fs,'horarios'),acol=collection(fs,'albumes'),icol=collection(fs,'info'),scol=collection(fs,'invSalas'),vcol=collection(fs,'inventario');
 const mk=c=>({put:o=>{try{const {id,...d}=o;(id?setDoc(doc(c,id),d):addDoc(c,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(c,id)).catch(fail)});
 const fcol=collection(fs,'infoArchivos'),CHK=700000;
 window.FDB={save:async(id,b64)=>{const n=Math.ceil(b64.length/CHK);for(let i=0;i<n;i+=3){const b=writeBatch(fs);for(let k=i;k<Math.min(n,i+3);k++)b.set(doc(fcol,id+'_'+k),{k:id,i:k,d:b64.slice(k*CHK,(k+1)*CHK)});await b.commit()}},
  get:async(id,n)=>{let t='';for(let i=0;i<n;i++){const x=await getDoc(doc(fcol,id+'_'+i));if(!x.exists())throw new Error('Faltan partes del PDF');t+=x.data().d}return t},
  del:(id,n)=>run(Array.from({length:n},(_,i)=>b=>b.delete(doc(fcol,id+'_'+i)))).catch(fail)};
-window.FODB=mk(fcol);window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
+window.FODB=mk(fcol);window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.SDB=mk(scol);window.VDB=mk(vcol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
 const DEF=[['miguel','Miguel','#2f6fd6'],['gonzalo','Gonzalo','#d6336c'],['diego','Diego','#f08c00'],['matias','Matias','#7048e8']];
-let seeded=false,unsub=null,unsubP=null,unsubC=null,unsubH=null,unsubHP=null,unsubA=null,unsubI=null,unsubF=null;
-onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}if(unsubC){unsubC();unsubC=null}if(unsubH){unsubH();unsubH=null}if(unsubHP){unsubHP();unsubHP=null}if(unsubA){unsubA();unsubA=null}if(unsubI){unsubI();unsubI=null}if(unsubF){unsubF();unsubF=null}
- if(u)unsubF=onSnapshot(query(fcol,where('t','==','f')),s=>onFotos(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a las fotos ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsubA=onSnapshot(acol,s=>onAlb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los álbumes ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsubI=onSnapshot(icol,s=>onInfo(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a la información ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsubHP=onSnapshot(hpcol,s=>{if(s.empty&&!s.metadata.fromCache&&!seeded){seeded=true;DEF.forEach(([id,n,c],i)=>setDoc(doc(hpcol,id),{n,c,o:i}).catch(fail))}onPeople(s.docs.map(d=>({...d.data(),id:d.id})))},e=>toast('Sin acceso a los horarios ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsubH=onSnapshot(hcol,s=>onShifts(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los horarios ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsubC=onSnapshot(ccol,s=>onCat(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los equipos para prestar ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsubP=onSnapshot(pcol,s=>onLoans(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los préstamos ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- if(u)unsub=onSnapshot(col,s=>onData(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,num:x.num||0,motivo:x.motivo??''}})),e=>toast('Sin acceso a las averías ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([]);onFotos([])}});
+let seeded=false,subs=[];
+onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;subs.forEach(f=>f());subs=[];
+ if(u){const err=t=>e=>toast('Sin acceso a '+t+' ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000),L=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+  subs.push(
+   onSnapshot(query(fcol,where('t','==','f')),s=>onFotos(L(s)),err('las fotos')),
+   onSnapshot(acol,s=>onAlb(L(s)),err('los álbumes')),
+   onSnapshot(icol,s=>onInfo(L(s)),err('la información')),
+   onSnapshot(scol,s=>onSalas(L(s)),err('las salas del inventario')),
+   onSnapshot(vcol,s=>onInv(L(s)),err('el inventario')),
+   onSnapshot(hpcol,s=>{if(s.empty&&!s.metadata.fromCache&&!seeded){seeded=true;DEF.forEach(([id,n,c],i)=>setDoc(doc(hpcol,id),{n,c,o:i}).catch(fail))}onPeople(L(s))},err('los horarios')),
+   onSnapshot(hcol,s=>onShifts(L(s)),err('los horarios')),
+   onSnapshot(ccol,s=>onCat(L(s)),err('los equipos para prestar')),
+   onSnapshot(pcol,s=>onLoans(L(s)),err('los préstamos')),
+   onSnapshot(col,s=>onData(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,num:x.num||0,motivo:x.motivo??''}})),err('las averías')))}
+ else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([]);onFotos([]);onSalas([]);onInv([])}});
 }
 </script>
 </body></html>
