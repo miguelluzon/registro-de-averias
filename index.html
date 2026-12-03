@@ -80,6 +80,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.al{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:0 0 10px;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer}.al img,.al .ph{width:100%;height:110px;object-fit:cover;display:block}.al .ph{display:flex;align-items:center;justify-content:center;background:var(--sel);color:var(--pri);font-size:2.2rem;font-weight:700}.al b,.al .c{padding:0 10px}.al b{margin-top:6px;overflow-wrap:anywhere}.al .c{color:var(--mut);font-size:.82rem}
 .gal{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gal>img{height:130px;max-width:100%;object-fit:cover;border-radius:6px;cursor:zoom-in}.gl{display:flex;flex-direction:column;gap:3px;margin:0;font-weight:400}.gl img{height:80px;max-width:140px;object-fit:cover;border-radius:6px}.gl span,.gl2{display:flex;align-items:center;gap:6px;font-weight:400;margin:0 0 4px}.gl input,.gl2 input{display:inline-block;width:auto;margin:0}.alh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.alh h2{flex:1;min-width:120px;margin:0;overflow-wrap:anywhere}.pv img{max-width:140px;max-height:100px;border-radius:6px;display:block;margin-bottom:6px}
 .pdfr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;margin:8px 0}.pdfr .tx{flex:1;min-width:140px;overflow-wrap:anywhere;font-weight:600}.pdfr .mut{display:block;font-weight:400;color:var(--mut);font-size:.82rem}.pdfr .btn{padding:6px 12px}
+.rec.grp{border-left-color:var(--pri)}.rec.gi{margin:10px 0 0;padding:12px 14px;background:var(--bg)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
@@ -189,8 +190,8 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <p class="q">¿Han venido a por él?</p>
 <div class="yn"><button type="button" class="btn" id="rep-si">Sí, recogido</button><button type="button" class="btn" id="rep-no">No</button></div>
 <div id="rep-no-box" hidden><label>¿Dónde se deja?<input id="rep-donde" autocomplete="off" placeholder="Ej.: estantería 2 del taller"></label>
-<p class="q">¿Se ha llamado a la persona?</p>
-<div class="yn"><button type="button" class="btn" id="ll-si">Sí</button><button type="button" class="btn on" id="ll-no">No</button></div></div>
+<p class="q" id="ll-q">¿Se ha llamado a la persona?</p>
+<div class="yn" id="ll-yn"><button type="button" class="btn" id="ll-si">Sí</button><button type="button" class="btn on" id="ll-no">No</button></div></div>
 <div class="acts"><button type="button" class="btn" id="rep-cancel">Cancelar</button><button type="button" class="btn p" id="rep-ok" hidden>Guardar</button></div></dialog>
 <dialog id="dimg" style="max-width:min(95vw,900px)"><img id="dimg-i" alt="" style="max-width:100%;max-height:75vh;display:block;margin:0 auto"><div class="acts"><button class="btn" id="dimg-x">Cerrar</button></div></dialog>
 <dialog id="dlg"><p id="dmsg"></p><div class="acts"><button class="btn" id="dno">No</button><button class="btn p" id="dyes">Sí</button></div></dialog>
@@ -206,7 +207,7 @@ let db,items=[],editId=null,tt,cm=new Date(new Date().getFullYear(),new Date().g
 const toast=(m,ms=2200)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)};
 addEventListener('error',e=>toast('Error: '+e.message,8000));addEventListener('unhandledrejection',e=>toast('Error: '+(e.reason&&(e.reason.code||e.reason.message)||e.reason),8000));
 const ask=m=>new Promise(r=>{const d=$('#dlg');$('#dmsg').textContent=m;d.showModal();$('#dyes').onclick=()=>{d.close();r(true)};$('#dno').onclick=()=>{d.close();r(false)};d.oncancel=()=>r(false)});
-const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;
+const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;const gr=!!(i.grupo&&items.filter(x=>x.grupo===i.grupo).length>1);$('#ll-q').style.display=$('#ll-yn').style.display=gr?'none':'';
  $('#drt').textContent=`Reparado: ${i.equipo}${i.etiqueta?' ('+i.etiqueta+')':''}`;
  $('#rep-no-box').hidden=true;$('#rep-ok').hidden=true;$('#rep-donde').value='';$('#rep-no').classList.remove('on');
  const nS=!i.sol,nR=!i.rep;$('#rep-fix').hidden=!(nS||nR);$('#rep-sol-l').hidden=!nS;$('#rep-rep-l').hidden=!nR;$('#rep-sol').value='';$('#rep-rep').value='';
@@ -243,30 +244,39 @@ $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
  if(falta){toast(`Escribe el motivo de «${falta.n}» o el motivo general`,5000);$('#f-motivo').focus();return}
  const f={fecha:$('#f-fecha').value,persona:$('#f-persona').value.trim(),tel:$('#f-tel').value.trim(),correo:$('#f-correo').value.trim(),sol:$('#f-sol').value.trim(),rep:$('#f-rep').value.trim()};
  let n=Math.max(0,...items.map(i=>i.num||0)),nums=[],upd=false;
+ const oldE=editId&&items.find(x=>x.id===editId),grupo=oldE&&oldE.grupo?oldE.grupo:(eqs.length>1?'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6):null),gx=grupo?{grupo}:{};
  for(let k=0;k<eqs.length;k++){
-  if(k===0&&editId){const old=items.find(x=>x.id===editId);await put({...old,...f,motivo:eqs[0].m||gen,equipo:eqs[0].n,etiqueta:eqs[0].e});nums.push(old.num);upd=true}
-  else{n++;nums.push(await put({...f,motivo:eqs[k].m||gen,estado:'Pendiente',equipo:eqs[k].n,etiqueta:eqs[k].e,num:n}))}}
+  if(k===0&&editId){const old=items.find(x=>x.id===editId);await put({...old,...f,...gx,motivo:eqs[0].m||gen,equipo:eqs[0].n,etiqueta:eqs[0].e});nums.push(old.num);upd=true;
+   if(grupo)items.filter(x=>x.grupo===grupo&&x.id!==old.id).forEach(x=>put({...x,fecha:f.fecha,persona:f.persona,tel:f.tel,correo:f.correo}))}
+  else{n++;nums.push(await put({...f,...gx,motivo:eqs[k].m||gen,estado:'Pendiente',equipo:eqs[k].n,etiqueta:eqs[k].e,num:n}))}}
  toast(nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();};
 $('#cancel').onclick=resetForm;
-function card(i){return `<article class="rec ${isBaja(i)?'baja':done(i)?'ok':''}"><div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${isBaja(i)?'De baja':done(i)?'Reparado':'No reparado'}</span></div>
-<dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${done(i)?(i.recogido?`<dt>Recogido</dt><dd>Sí${i.fechaRecogido?', '+fmt(i.fechaRecogido):''}</dd>`:`<dt>Recogida</dt><dd>Pendiente de recoger</dd>${i.dejado?`<dt>Dejado en</dt><dd>${esc(i.dejado)}</dd>`:''}<dt>Llamada</dt><dd>${i.llamado?'Ya se ha llamado'+(i.fechaLlamada?', '+fmt(i.fechaLlamada):''):'Sin llamar'}</dd>`):''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
+function card(i,g){return `<article class="rec ${isBaja(i)?'baja':done(i)?'ok':''}${g?' gi':''}"><div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${isBaja(i)?'De baja':done(i)?'Reparado':'No reparado'}</span></div>
+<dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}${g?'':`<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>`}${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}${g?'':`<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}`}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${done(i)?(i.recogido?`<dt>Recogido</dt><dd>Sí${i.fechaRecogido?', '+fmt(i.fechaRecogido):''}</dd>`:`<dt>Recogida</dt><dd>Pendiente de recoger</dd>${i.dejado?`<dt>Dejado en</dt><dd>${esc(i.dejado)}</dd>`:''}${g?'':`<dt>Llamada</dt><dd>${i.llamado?'Ya se ha llamado'+(i.fechaLlamada?', '+fmt(i.fechaLlamada):''):'Sin llamar'}</dd>`}`):''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
 <p>${esc(i.motivo)}</p>${i.sol?`<dl class="dl"><dt>Solución</dt><dd>${esc(i.sol)}</dd></dl>`:''}${i.rep?`<dl class="dl"><dt>Repuestos</dt><dd>${esc(i.rep)}</dd></dl>`:''}
-<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?(i.recogido?`<button class="btn" data-a="unrec" data-id="${i.id}">Quitar recogido</button>`:`<button class="btn ye" data-a="rec" data-id="${i.id}">Recogido</button><button class="btn" data-a="${i.llamado?'unll':'ll'}" data-id="${i.id}">${i.llamado?'Quitar llamada':'Se ha llamado'}</button>`)+`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn rd" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
+<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?(i.recogido?`<button class="btn" data-a="unrec" data-id="${i.id}">Quitar recogido</button>`:`<button class="btn ye" data-a="rec" data-id="${i.id}">Recogido</button>${g?'':`<button class="btn" data-a="${i.llamado?'unll':'ll'}" data-id="${i.id}">${i.llamado?'Quitar llamada':'Se ha llamado'}</button>`}`)+`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn rd" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
 ${isBaja(i)?'':`<div class="bjo" hidden><span>Dar de baja como:</span><button class="btn" data-a="baja" data-t="piezas" data-id="${i.id}">Para piezas</button><button class="btn" data-a="baja" data-t="tirar" data-id="${i.id}">Para tirar</button></div>`}</article>`}
+function gcard(ms){const f=ms[0],all=items.filter(x=>x.grupo===f.grupo);if(all.length<2)return card(f);
+ const ready=all.filter(x=>done(x)&&!x.recogido),called=ready.length>0&&ready.every(x=>x.llamado),fl=ready.map(x=>x.fechaLlamada).filter(Boolean).sort().pop();
+ return `<article class="rec grp"><div class="rh"><b>${esc(f.persona)||'Sin indicar'}</b><span class="badge">${all.length} equipos</span></div>
+<dl class="dl"><dt>Entrada</dt><dd>${fmt(f.fecha)}</dd>${f.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(f.tel.replace(/[^\d+]/g,''))}">${esc(f.tel)}</a></dd>`:''}${f.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(f.correo)}">${esc(f.correo)}</a></dd>`:''}${ready.length?`<dt>Para recoger</dt><dd>${ready.length} de ${all.length}</dd><dt>Llamada</dt><dd>${called?'Ya se ha llamado'+(fl?', '+fmt(fl):''):'Sin llamar'}</dd>`:''}</dl>
+${ready.length?`<div class="acts"><button class="btn ${called?'':'ye'}" data-a="gll" data-g="${esc(f.grupo)}">${called?'Quitar llamada':'Se ha llamado'}</button></div>`:''}
+${ms.map(x=>card(x,true)).join('')}</article>`}
 function render(){
  sub();
  $('#dl-eq').innerHTML=[...new Set(items.map(i=>i.equipo))].map(x=>`<option value="${esc(x)}">`).join('');
  const q=$('#h-q').value.toLowerCase().trim(),es=$('#h-est').value;
  const l=items.filter(i=>(!es||es===(isBaja(i)?'B':done(i)?'R':'P'))&&(!q||[i.num,i.equipo,i.etiqueta,i.dejado,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
  $('#hres').textContent=`${l.length} ${l.length===1?'resultado':'resultados'}`;
- $('#list').innerHTML=l.map(card).join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
+ const seen=new Set(),out=[];l.forEach(i=>{if(!i.grupo){out.push(card(i));return}if(seen.has(i.grupo))return;seen.add(i.grupo);out.push(gcard(l.filter(x=>x.grupo===i.grupo).sort((a,b)=>a.num-b.num)))});
+ $('#list').innerHTML=out.join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
  est();cal();}
 $('#h-q').oninput=render;$('#h-est').onchange=render;
 let estSel='N';
 function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja);$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
  ['n','r','b'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
  const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
- $('#est-list').innerHTML=l.map(card).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
+ $('#est-list').innerHTML=l.map(x=>card(x)).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est()}};
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10);
  let h=`<div class="calh"><button class="btn" data-c="-1" aria-label="Mes anterior">‹</button><b>${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="btn" data-c="1" aria-label="Mes siguiente">›</button></div><div class="cal">`+['L','M','X','J','V','S','D'].map(d=>`<div class="dw">${d}</div>`).join('')+'<div></div>'.repeat(first);
@@ -282,6 +292,10 @@ $('#t-cal').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest(
 function show(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('nav button.on')?.scrollIntoView({inline:'center',block:'nearest'});if(t==='reg'&&!editId)$('#f-fecha').value=now();scrollTo(0,0)}
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,i=items.find(x=>x.id===id),a=b.dataset.a;
+ if(a==='gll'){const ready=items.filter(x=>x.grupo===b.dataset.g&&done(x)&&!x.recogido);if(!ready.length)return;const called=ready.every(x=>x.llamado);
+  if(called){if(await ask('¿Quitar la marca de llamada de este grupo?'))ready.forEach(x=>{const o={...x,llamado:false};delete o.fechaLlamada;put(o)})}
+  else if(await ask(`¿Ya se ha llamado a ${ready[0].persona||'la persona'}?`)){ready.forEach(x=>put({...x,llamado:true,fechaLlamada:now()}));toast('Marcado como llamado')}
+  return}
  if(a==='rep'){const r=await askRep(i);if(r){const o={...i,estado:'Reparado',fechaRep:now(),recogido:r.recogido};
   if(r.sol)o.sol=r.sol;if(r.rep)o.rep=r.rep;
   if(r.recogido)o.fechaRecogido=now();else{o.dejado=r.donde;o.llamado=r.llamado;if(r.llamado)o.fechaLlamada=now()}
