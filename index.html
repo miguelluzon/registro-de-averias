@@ -78,7 +78,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .day.fest{background:var(--festb);border-color:var(--bad)}.day.fest .n{color:var(--bad);font-weight:700}.ch.fs{background:none;color:var(--bad);font-weight:700;font-size:.66rem}.fday{color:var(--bad);font-weight:650;margin:0 0 8px}
 @media(max-width:560px){.ch.fs{font-size:.54rem}}
 .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.al{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:0 0 10px;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer}.al img,.al .ph{width:100%;height:110px;object-fit:cover;display:block}.al .ph{display:flex;align-items:center;justify-content:center;background:var(--sel);color:var(--pri);font-size:2.2rem;font-weight:700}.al b,.al .c{padding:0 10px}.al b{margin-top:6px;overflow-wrap:anywhere}.al .c{color:var(--mut);font-size:.82rem}
-.ph1{max-width:100%;max-height:240px;border-radius:6px;display:block;margin:8px 0;cursor:zoom-in}.alh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.alh h2{flex:1;min-width:120px;margin:0;overflow-wrap:anywhere}.pv img{max-width:140px;max-height:100px;border-radius:6px;display:block;margin-bottom:6px}
+.gal{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gal>img{height:130px;max-width:100%;object-fit:cover;border-radius:6px;cursor:zoom-in}.gl{display:flex;flex-direction:column;gap:3px;margin:0;font-weight:400}.gl img{height:80px;max-width:140px;object-fit:cover;border-radius:6px}.gl span,.gl2{display:flex;align-items:center;gap:6px;font-weight:400;margin:0 0 4px}.gl input,.gl2 input{display:inline-block;width:auto;margin:0}.alh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.alh h2{flex:1;min-width:120px;margin:0;overflow-wrap:anywhere}.pv img{max-width:140px;max-height:100px;border-radius:6px;display:block;margin-bottom:6px}
 .pdfr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;margin:8px 0}.pdfr .tx{flex:1;min-width:140px;overflow-wrap:anywhere;font-weight:600}.pdfr .mut{display:block;font-weight:400;color:var(--mut);font-size:.82rem}.pdfr .btn{padding:6px 12px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
@@ -166,8 +166,8 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <label>Título<input id="i-t" required autocomplete="off"></label>
 <label>Texto (opcional)<textarea id="i-x"></textarea></label>
 <label>Enlace (opcional)<input id="i-l" inputmode="url" autocomplete="off" placeholder="https://…"></label>
-<label>Foto (opcional)<input id="i-f" type="file" accept="image/*"></label>
-<label>PDF (opcional, máximo 5 MB)<input id="i-p" type="file" accept="application/pdf,.pdf"></label>
+<label>Fotos (opcional, puedes elegir varias)<input id="i-f" type="file" accept="image/*" multiple></label>
+<label>PDFs (opcional, puedes elegir varios, máximo 5 MB cada uno)<input id="i-p" type="file" accept="application/pdf,.pdf" multiple></label>
 <div id="i-prev"></div>
 <button class="btn p big" id="isave">Guardar</button><button type="button" id="icancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
 <div id="ilist"></div></div></section>
@@ -436,18 +436,21 @@ $('#x-hxlsx').onclick=async()=>{try{
  dl(`horarios-${y}-${pad(m+1)}.xlsx`,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('Excel descargado')
 }catch(err){toast('No se ha podido crear el Excel: '+(err&&err.message||err),7000)}};
 /* ===== Información (álbumes) ===== */
-let albs=[],infos=[],curAlb=null,iedit=null;
-const imgData=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=()=>ko(new Error('No se ha podido leer el archivo'));r.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error('No se ha podido leer la imagen'));im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>700000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u)};im.src=r.result};r.readAsDataURL(f)});
+let albs=[],infos=[],fotos=[],curAlb=null,iedit=null;
 const PDFMAX=5*1024*1024,CHK=700000,fsz=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const imgData=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=()=>ko(new Error('No se ha podido leer el archivo'));r.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error('No se ha podido leer la imagen «'+f.name+'»'));im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>450000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u)};im.src=r.result};r.readAsDataURL(f)});
 const pdfB64=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=()=>ko(new Error('No se ha podido leer el PDF'));r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(f)});
 const pdfBlob=async p=>{const bin=atob(await FDB.get(p.id,p.n)),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:'application/pdf'})};
-const idel=i=>{if(i.pdf)FDB.del(i.pdf.id,i.pdf.n);IDB.del(i.id)};
-const icard=i=>`<article class="rec" style="border-left-color:var(--pri)"><div class="rh"><b>${esc(i.titulo)}</b></div>${i.foto?`<img class="ph1" src="${esc(i.foto)}" alt="${esc(i.titulo)}" data-big="${esc(i.id)}">`:''}${i.texto?`<p style="white-space:pre-wrap">${esc(i.texto)}</p>`:''}${i.pdf?`<div class="pdfr"><span class="tx">📄 ${esc(i.pdf.name)}<span class="mut">PDF · ${fsz(i.pdf.size)}</span></span><button class="btn p" data-ia="pdf" data-id="${esc(i.id)}">Abrir</button><button class="btn" data-ia="pdfdl" data-id="${esc(i.id)}">Descargar</button></div>`:''}${i.enlace?`<p><a href="${esc(i.enlace)}" target="_blank" rel="noopener" style="color:var(--pri);font-weight:600;overflow-wrap:anywhere">${esc(i.enlace)}</a></p>`:''}<div class="acts"><button class="btn" data-ia="ed" data-id="${esc(i.id)}">Editar</button><button class="btn d" data-ia="del" data-id="${esc(i.id)}">Borrar</button></div></article>`;
+const phOf=i=>[...(i.foto?[{id:'legacy:'+i.id,src:i.foto}]:[]),...fotos.filter(f=>f.item===i.id).sort((a,b)=>(a.o||0)-(b.o||0)).map(f=>({id:f.id,src:f.d}))];
+const pdOf=i=>i.pdfs||(i.pdf?[i.pdf]:[]);
+const idel=i=>{pdOf(i).forEach(p=>FDB.del(p.id,p.n));fotos.filter(f=>f.item===i.id).forEach(f=>FODB.del(f.id));IDB.del(i.id)};
+const icard=i=>{const ph=phOf(i),pl=pdOf(i);return `<article class="rec" style="border-left-color:var(--pri)"><div class="rh"><b>${esc(i.titulo)}</b></div>${ph.length?`<div class="gal">${ph.map(p=>`<img src="${esc(p.src)}" alt="${esc(i.titulo)}" data-big="${esc(p.id)}">`).join('')}</div>`:''}${i.texto?`<p style="white-space:pre-wrap">${esc(i.texto)}</p>`:''}${pl.map(p=>`<div class="pdfr"><span class="tx">📄 ${esc(p.name)}<span class="mut">PDF · ${fsz(p.size)}</span></span><button class="btn p" data-ia="pdf" data-id="${esc(i.id)}" data-p="${esc(p.id)}">Abrir</button><button class="btn" data-ia="pdfdl" data-id="${esc(i.id)}" data-p="${esc(p.id)}">Descargar</button></div>`).join('')}${i.enlace?`<p><a href="${esc(i.enlace)}" target="_blank" rel="noopener" style="color:var(--pri);font-weight:600;overflow-wrap:anywhere">${esc(i.enlace)}</a></p>`:''}<div class="acts"><button class="btn" data-ia="ed" data-id="${esc(i.id)}">Editar</button><button class="btn d" data-ia="del" data-id="${esc(i.id)}">Borrar</button></div></article>`};
 function onAlb(a){albs=a.sort((x,y)=>(x.n||'').localeCompare(y.n||'','es'));infoView()}
 function onInfo(a){infos=a;infoView()}
+function onFotos(a){fotos=a;infoView()}
 function infoView(){if(curAlb&&!albs.some(a=>a.id===curAlb)){curAlb=null;ireset()}
  $('#inf-home').hidden=!!curAlb;$('#inf-alb').hidden=!curAlb;
- if(!curAlb){$('#agrid').innerHTML=albs.map(a=>{const l=infos.filter(i=>i.album===a.id),f=l.find(i=>i.foto);return `<button class="al" data-al="${esc(a.id)}">${f?`<img src="${esc(f.foto)}" alt="">`:`<span class="ph">${esc((a.n||'?').slice(0,1).toUpperCase())}</span>`}<b>${esc(a.n)}</b><span class="c">${l.length} ${l.length===1?'elemento':'elementos'}</span></button>`}).join('')||'<div class="card sub" style="grid-column:1/-1">Todavía no hay álbumes. Crea el primero arriba.</div>';return}
+ if(!curAlb){$('#agrid').innerHTML=albs.map(a=>{const l=infos.filter(i=>i.album===a.id),f=l.flatMap(phOf)[0];return `<button class="al" data-al="${esc(a.id)}">${f?`<img src="${esc(f.src)}" alt="">`:`<span class="ph">${esc((a.n||'?').slice(0,1).toUpperCase())}</span>`}<b>${esc(a.n)}</b><span class="c">${l.length} ${l.length===1?'elemento':'elementos'}</span></button>`}).join('')||'<div class="card sub" style="grid-column:1/-1">Todavía no hay álbumes. Crea el primero arriba.</div>';return}
  const a=albs.find(x=>x.id===curAlb);$('#a-title').textContent=a.n;
  const l=infos.filter(i=>i.album===curAlb).sort((x,y)=>(y.fecha||'').localeCompare(x.fecha||''));
  $('#ilist').innerHTML=l.map(icard).join('')||'<div class="card sub">Este álbum está vacío. Añade información arriba.</div>'}
@@ -461,36 +464,39 @@ $('#a-ren').onclick=()=>{const a=albs.find(x=>x.id===curAlb);if(!a)return;const 
 $('#a-del').onclick=async()=>{const a=albs.find(x=>x.id===curAlb);if(!a)return;const l=infos.filter(i=>i.album===a.id);
  if(await ask(`¿Borrar el álbum «${a.n}»${l.length?' y sus '+l.length+' elementos':''}? Se borrará para todo el equipo.`)){l.forEach(idel);ADB.del(a.id);curAlb=null;ireset();infoView();toast('Álbum borrado')}};
 $('#if').onsubmit=async e=>{e.preventDefault();const t=$('#i-t').value.trim();if(!t||!curAlb)return;
- const pf=$('#i-p').files[0];
- if(pf){if(!(pf.type==='application/pdf'||/\.pdf$/i.test(pf.name))){toast('El archivo no es un PDF');return}
-  if(pf.size>PDFMAX){toast(`El PDF pesa ${fsz(pf.size)} y el máximo es 5 MB`,6000);return}}
- let foto=null;const fi=$('#i-f').files[0];
- if(fi){try{foto=await imgData(fi)}catch(err){toast(err.message,5000);return}}
+ const pfs=[...$('#i-p').files],ffs=[...$('#i-f').files];
+ for(const pf of pfs){if(!(pf.type==='application/pdf'||/\.pdf$/i.test(pf.name))){toast(`«${pf.name}» no es un PDF`,5000);return}
+  if(pf.size>PDFMAX){toast(`«${pf.name}» pesa ${fsz(pf.size)} y el máximo es 5 MB por PDF`,6000);return}}
+ const bt=$('#isave');bt.disabled=true;const subidos=[],ph=[];
+ try{
+  for(const f of ffs){toast(`Preparando foto ${ph.length+1} de ${ffs.length}…`,30000);ph.push(await imgData(f))}
+  for(let k=0;k<pfs.length;k++){toast(`Subiendo PDF ${k+1} de ${pfs.length}…`,60000);const b64=await pdfB64(pfs[k]),pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await FDB.save(pid,b64);subidos.push({id:pid,name:pfs[k].name,size:pfs[k].size,n:Math.ceil(b64.length/CHK)})}
+ }catch(err){subidos.forEach(p=>FDB.del(p.id,p.n));toast('No se ha podido subir: '+(err&&(err.code||err.message)||err),8000);bt.disabled=false;return}
+ bt.disabled=false;
  let enl=$('#i-l').value.trim();if(enl&&!/^https?:\/\//i.test(enl))enl='https://'+enl;
- const old=iedit?infos.find(x=>x.id===iedit):null,o={...(old||{}),album:curAlb,titulo:t,texto:$('#i-x').value.trim(),enlace:enl,fecha:(old&&old.fecha)||now()};
- if(foto)o.foto=foto;else if($('#i-nof')&&$('#i-nof').checked)delete o.foto;
- const oldPdf=old&&old.pdf;
- if(pf){const bt=$('#isave');bt.disabled=true;toast('Subiendo el PDF…',60000);
-  try{const b64=await pdfB64(pf),pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await FDB.save(pid,b64);o.pdf={id:pid,name:pf.name,size:pf.size,n:Math.ceil(b64.length/CHK)}}
-  catch(err){toast('No se ha podido subir el PDF: '+(err&&(err.code||err.message)||err),8000);bt.disabled=false;return}
-  bt.disabled=false}
- else if($('#i-nop')&&$('#i-nop').checked)delete o.pdf;
- if(oldPdf&&(pf||!o.pdf))FDB.del(oldPdf.id,oldPdf.n);
+ const old=iedit?infos.find(x=>x.id===iedit):null,id=old?old.id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  o={...(old||{}),id,album:curAlb,titulo:t,texto:$('#i-x').value.trim(),enlace:enl,fecha:(old&&old.fecha)||now()};
+ const rmf=$$('.i-rmf:checked').map(x=>x.value),rmp=$$('.i-rmp:checked').map(x=>x.value);
+ rmf.forEach(x=>{if(x.startsWith('legacy:'))delete o.foto;else FODB.del(x)});
+ const actual=pdOf(o),keep=actual.filter(p=>!rmp.includes(p.id));actual.filter(p=>rmp.includes(p.id)).forEach(p=>FDB.del(p.id,p.n));
+ const all=[...keep,...subidos];delete o.pdf;if(all.length)o.pdfs=all;else delete o.pdfs;
+ const base=Date.now();ph.forEach((d,k)=>FODB.put({t:'f',item:id,d,o:base+k}));
  IDB.put(o);toast(old?'Información actualizada':'Información guardada');ireset();$('#idet').open=false};
 $('#icancel').onclick=()=>{ireset();$('#idet').open=false};
 $('#dimg-x').onclick=()=>$('#dimg').close();$('#dimg-i').onclick=()=>$('#dimg').close();
 $('#t-inf').addEventListener('click',async e=>{
  const al=e.target.closest('[data-al]');if(al){curAlb=al.dataset.al;ireset();infoView();scrollTo(0,0);return}
- const bg=e.target.closest('[data-big]');if(bg){const i=infos.find(x=>x.id===bg.dataset.big);if(i){$('#dimg-i').src=i.foto;$('#dimg').showModal()}return}
+ const bg=e.target.closest('[data-big]');if(bg){const id=bg.dataset.big,src=id.startsWith('legacy:')?(infos.find(x=>x.id===id.slice(7))||{}).foto:(fotos.find(x=>x.id===id)||{}).d;if(src){$('#dimg-i').src=src;$('#dimg').showModal()}return}
  const b=e.target.closest('[data-ia]');if(!b)return;const i=infos.find(x=>x.id===b.dataset.id);if(!i)return;
- if(b.dataset.ia==='pdf'||b.dataset.ia==='pdfdl'){if(!i.pdf)return;const open=b.dataset.ia==='pdf',w=open?window.open('','_blank'):null;
-  try{toast('Cargando el PDF…',30000);const u=URL.createObjectURL(await pdfBlob(i.pdf));$('#toast').classList.remove('on');
-   if(open&&w)w.location.href=u;else{const a=document.createElement('a');a.href=u;a.download=i.pdf.name;if(open)a.target='_blank';a.click()}
+ if(b.dataset.ia==='pdf'||b.dataset.ia==='pdfdl'){const p=pdOf(i).find(x=>x.id===b.dataset.p);if(!p)return;const open=b.dataset.ia==='pdf',w=open?window.open('','_blank'):null;
+  try{toast('Cargando el PDF…',30000);const u=URL.createObjectURL(await pdfBlob(p));$('#toast').classList.remove('on');
+   if(open&&w)w.location.href=u;else{const a=document.createElement('a');a.href=u;a.download=p.name;if(open)a.target='_blank';a.click()}
    setTimeout(()=>URL.revokeObjectURL(u),120000)}
   catch(err){if(w)w.close();toast('No se ha podido abrir el PDF: '+(err&&(err.code||err.message)||err)+'. Si no tienes conexión, inténtalo con ella.',8000)}return}
- if(b.dataset.ia==='del'&&await ask(`¿Borrar «${i.titulo}»? Se borrará para todo el equipo.`)){idel(i);toast('Borrado')}
- if(b.dataset.ia==='ed'){iedit=i.id;$('#i-t').value=i.titulo||'';$('#i-x').value=i.texto||'';$('#i-l').value=i.enlace||'';$('#i-f').value='';
-  $('#i-prev').innerHTML=(i.foto?`<div class="pv"><img src="${esc(i.foto)}" alt=""><div class="wd"><label><input type="checkbox" id="i-nof">Quitar la foto actual</label></div><p class="res">Si eliges otra foto, sustituye a la actual.</p></div>`:'')+(i.pdf?`<div class="pv"><p class="res" style="margin:0 0 4px">📄 ${esc(i.pdf.name)} (${fsz(i.pdf.size)})</p><div class="wd"><label><input type="checkbox" id="i-nop">Quitar el PDF actual</label></div><p class="res">Si eliges otro PDF, sustituye al actual.</p></div>`:'');
+ if(b.dataset.ia==='del'&&await ask(`¿Borrar «${i.titulo}»${phOf(i).length+pdOf(i).length?' con sus fotos y PDFs':''}? Se borrará para todo el equipo.`)){idel(i);toast('Borrado')}
+ if(b.dataset.ia==='ed'){iedit=i.id;$('#i-t').value=i.titulo||'';$('#i-x').value=i.texto||'';$('#i-l').value=i.enlace||'';$('#i-f').value='';$('#i-p').value='';
+  const ph=phOf(i),pl=pdOf(i);
+  $('#i-prev').innerHTML=(ph.length?`<div class="pv"><p class="res" style="margin:0 0 6px">Fotos actuales (marca las que quieras quitar):</p><div class="gal">${ph.map(p=>`<label class="gl"><img src="${esc(p.src)}" alt=""><span><input type="checkbox" class="i-rmf" value="${esc(p.id)}">Quitar</span></label>`).join('')}</div></div>`:'')+(pl.length?`<div class="pv"><p class="res" style="margin:0 0 4px">PDFs actuales (marca los que quieras quitar):</p>${pl.map(p=>`<label class="gl2"><input type="checkbox" class="i-rmp" value="${esc(p.id)}">📄 ${esc(p.name)} (${fsz(p.size)})</label>`).join('')}</div>`:'')+((ph.length||pl.length)?'<p class="res">Lo que elijas abajo se añade a lo que ya hay.</p>':'');
   $('#isum').textContent='Editando información';$('#isave').textContent='Guardar cambios';$('#icancel').hidden=false;$('#idet').open=true;$('#idet').scrollIntoView({block:'start'})}});
 ireset();infoView();
 hreset();
@@ -501,7 +507,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,addDoc,deleteDoc,onSnapshot,getDocs,getDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,addDoc,deleteDoc,onSnapshot,getDocs,getDoc,writeBatch,query,where} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 /* ===== PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE (los valores entre comillas) ===== */
 const firebaseConfig={apiKey:"AIzaSyACS5v0pL5BjYFy81hZMfoMoMQOC_MAlKU",authDomain:"registro-de-averias.firebaseapp.com",projectId:"registro-de-averias",storageBucket:"registro-de-averias.firebasestorage.app",messagingSenderId:"654117606010",appId:"1:654117606010:web:53574152d858d02b1e61c3"};
 /* ================================================================================ */
@@ -529,10 +535,11 @@ const fcol=collection(fs,'infoArchivos'),CHK=700000;
 window.FDB={save:async(id,b64)=>{const n=Math.ceil(b64.length/CHK);for(let i=0;i<n;i+=3){const b=writeBatch(fs);for(let k=i;k<Math.min(n,i+3);k++)b.set(doc(fcol,id+'_'+k),{k:id,i:k,d:b64.slice(k*CHK,(k+1)*CHK)});await b.commit()}},
  get:async(id,n)=>{let t='';for(let i=0;i<n;i++){const x=await getDoc(doc(fcol,id+'_'+i));if(!x.exists())throw new Error('Faltan partes del PDF');t+=x.data().d}return t},
  del:(id,n)=>run(Array.from({length:n},(_,i)=>b=>b.delete(doc(fcol,id+'_'+i)))).catch(fail)};
-window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
+window.FODB=mk(fcol);window.PPDB=mk(hpcol);window.ADB=mk(acol);window.IDB=mk(icol);window.HDB={...mk(hcol),bulk:a=>run(a.map(x=>{const r=doc(hcol);return b=>b.set(r,x)})).catch(fail)};
 const DEF=[['miguel','Miguel','#2f6fd6'],['gonzalo','Gonzalo','#d6336c'],['diego','Diego','#f08c00'],['matias','Matias','#7048e8']];
-let seeded=false,unsub=null,unsubP=null,unsubC=null,unsubH=null,unsubHP=null,unsubA=null,unsubI=null;
-onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}if(unsubC){unsubC();unsubC=null}if(unsubH){unsubH();unsubH=null}if(unsubHP){unsubHP();unsubHP=null}if(unsubA){unsubA();unsubA=null}if(unsubI){unsubI();unsubI=null}
+let seeded=false,unsub=null,unsubP=null,unsubC=null,unsubH=null,unsubHP=null,unsubA=null,unsubI=null,unsubF=null;
+onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}if(unsubP){unsubP();unsubP=null}if(unsubC){unsubC();unsubC=null}if(unsubH){unsubH();unsubH=null}if(unsubHP){unsubHP();unsubHP=null}if(unsubA){unsubA();unsubA=null}if(unsubI){unsubI();unsubI=null}if(unsubF){unsubF();unsubF=null}
+ if(u)unsubF=onSnapshot(query(fcol,where('t','==','f')),s=>onFotos(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a las fotos ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubA=onSnapshot(acol,s=>onAlb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los álbumes ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubI=onSnapshot(icol,s=>onInfo(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a la información ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubHP=onSnapshot(hpcol,s=>{if(s.empty&&!s.metadata.fromCache&&!seeded){seeded=true;DEF.forEach(([id,n,c],i)=>setDoc(doc(hpcol,id),{n,c,o:i}).catch(fail))}onPeople(s.docs.map(d=>({...d.data(),id:d.id})))},e=>toast('Sin acceso a los horarios ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
@@ -540,7 +547,7 @@ onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;if(unsub){unsub();unsub=null}
  if(u)unsubC=onSnapshot(ccol,s=>onCat(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los equipos para prestar ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsubP=onSnapshot(pcol,s=>onLoans(s.docs.map(d=>({...d.data(),id:d.id}))),e=>toast('Sin acceso a los préstamos ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
  if(u)unsub=onSnapshot(col,s=>onData(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,num:x.num||0,motivo:x.motivo??''}})),e=>toast('Sin acceso a las averías ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000));
- else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([])}});
+ else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([]);onFotos([])}});
 }
 </script>
 </body></html>
