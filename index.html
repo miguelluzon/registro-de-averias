@@ -432,16 +432,28 @@ $('#x-hxlsx').onclick=async()=>{try{
  const y=cm.getFullYear(),m=cm.getMonth(),dim=new Date(y,m+1,0).getDate(),mes=cap(cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})),ud=(yy,mm,dd)=>new Date(Date.UTC(yy,mm,dd));
  const thin={style:'thin',color:{argb:'FFBBBBBB'}},bd={top:thin,left:thin,bottom:thin,right:thin};
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(mes);
- ws.columns=[{width:13},{width:34},...people.map(()=>({width:24}))];
- const hr=ws.addRow(['Fecha','Día',...people.map(p=>p.n)]);hr.height=22;
- hr.eachCell((c,i)=>{c.font={bold:true};c.alignment={horizontal:'center',vertical:'middle'};c.border=bd;const p=people[i-3];if(p)fillC(c,p.c);else c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDDDDDD'}}});
- for(let d=1;d<=dim;d++){const dt=new Date(y,m,d),k=dstr(dt),we=dt.getDay()%6===0;
-  const row=ws.addRow([ud(y,m,d),cap(dt.toLocaleDateString('es-ES',{weekday:'long'}))+(HOL[k]?' – '+HOL[k]:''),...people.map(p=>shifts.filter(s=>s.fecha===k&&s.pid===p.id).sort(byTime).map(s=>`${TL[tn(s)]}${s.nota?' ('+s.nota+')':''}`).join(' / '))]);
-  row.eachCell({includeEmpty:true},(c,i)=>{c.border=bd;c.alignment={vertical:'middle',horizontal:i>2?'center':'left',wrapText:true};
-   if(i===1)c.numFmt='dd/mm/yyyy';
-   const p=people[i-3];
-   if(p&&c.value)fillC(c,p.c);else if(HOL[k])c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF8D7DA'}};else if(we)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEFEFEF'}}})}
- ws.views=[{state:'frozen',ySplit:1}];
+ const FM='FFFFFF00',FT='FF43B04A',FV='FFFF0000',FMT='FFFFC000',FW='FF34495E',FH='FFF8D7DA';
+ const solid=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),DN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+ ws.columns=[{width:12},...DN.map(()=>({width:15}))];
+ const sty=(c,fill,bold,left)=>{c.border=bd;c.alignment={horizontal:left?'left':'center',vertical:'middle',wrapText:true};if(fill)c.fill=solid(fill);if(bold)c.font={bold:true}};
+ const mon=new Date(y,m,1);mon.setDate(1-((mon.getDay()+6)%7));const hols=[];
+ for(const st=new Date(mon);st<=new Date(y,m,dim);st.setDate(st.getDate()+7)){
+  const days=[...Array(7)].map((_,k)=>{const d=new Date(st);d.setDate(st.getDate()+k);return d.getMonth()===m?d:null});
+  if(!days.slice(0,5).some(Boolean))continue;
+  const r1=ws.addRow([mes]);for(let c=1;c<=8;c++)sty(r1.getCell(c),null,true);ws.mergeCells(r1.number,1,r1.number,8);
+  const r2=ws.addRow(['Dia',...DN]);for(let c=1;c<=8;c++)sty(r2.getCell(c),null,false,c===1);
+  const r3=ws.addRow(['Fecha',...days.map(d=>d?d.getDate():null)]);
+  for(let c=1;c<=8;c++){const d=c>1?days[c-2]:null,hn=d&&HOL[dstr(d)];sty(r3.getCell(c),hn?FH:null,!!hn,c===1);if(hn)hols.push(`${d.getDate()} ${HOL[dstr(d)]}`)}
+  people.forEach(p=>{
+   const cells=days.map((d,k)=>{const l=d?shifts.filter(x=>x.fecha===dstr(d)&&x.pid===p.id):[];
+    if(!l.length)return {t:null,f:k>=5?FW:null};
+    const ts=new Set(l.map(tn)),tipo=ts.has('V')?'V':(ts.has('MT')||(ts.has('M')&&ts.has('T')))?'MT':[...ts][0],nt=[...new Set(l.map(x=>x.nota).filter(Boolean))];
+    return {t:TL[tipo]+(nt.length?' ('+nt.join(', ')+')':''),f:{M:FM,T:FT,V:FV,MT:FMT}[tipo]}});
+   const r=ws.addRow([p.n,...cells.map(x=>x.t)]);r.height=20;
+   for(let c=1;c<=8;c++)sty(r.getCell(c),c>1?cells[c-2].f:null,false,c===1)});
+  [r1,r2,r3].forEach(r=>r.height=20)}
+ if(hols.length){ws.addRow([]);const rf=ws.addRow(['Festivos: '+hols.join(' · ')]);ws.mergeCells(rf.number,1,rf.number,8);rf.getCell(1).alignment={wrapText:true,vertical:'top'};rf.height=hols.length>3?36:20}
+ ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
  const w2=wb.addWorksheet('Todos los turnos');
  w2.columns=[{header:'Fecha',width:13},{header:'Día',width:13},{header:'Persona',width:18},{header:'Turno',width:16},{header:'Nota',width:36}];
  w2.getRow(1).eachCell(c=>{c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDDDDDD'}};c.border=bd});
