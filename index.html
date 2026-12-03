@@ -225,7 +225,7 @@ const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;const gr=!!(i.gr
 function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;const sr=items.filter(i=>done(i)&&!i.recogido).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${sr} equipos sin recoger, ${np} equipos prestados`}
 function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}`}
 tick();setInterval(tick,15000);
-function onData(a){items=a.sort((x,y)=>y.fecha.localeCompare(x.fecha)||y.num-x.num);render()}
+function onData(a){items=a.sort((x,y)=>(y.num||0)-(x.num||0)||y.fecha.localeCompare(x.fecha));render()}
 const put=async o=>{DB.put(o);return o.num};
 function resetForm(){editId=null;$('#frm').reset();$('#rep-sec').hidden=true;eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
 let eqs=[];
@@ -277,7 +277,7 @@ $('#h-q').oninput=render;$('#h-est').onchange=render;
 let estSel='N';
 function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja),nk=items.filter(i=>done(i)&&!i.recogido);$('#ck').textContent=nk.length;$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
  ['n','r','k','b'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
- const l=estSel==='K'?[...nk].sort((a,b)=>(a.fechaRep||a.fecha).localeCompare(b.fechaRep||b.fecha)):estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
+ const l=estSel==='K'?[...nk].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='N'?[...n].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
  $('#est-list').innerHTML=l.map(x=>card(x)).join('')||`<div class="card sub">${estSel==='K'?'No hay equipos pendientes de recoger.':estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est()}};
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10);
