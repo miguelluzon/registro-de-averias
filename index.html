@@ -81,6 +81,8 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .gal{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gal>img{height:130px;max-width:100%;object-fit:cover;border-radius:6px;cursor:zoom-in}.gl{display:flex;flex-direction:column;gap:3px;margin:0;font-weight:400}.gl img{height:80px;max-width:140px;object-fit:cover;border-radius:6px}.gl span,.gl2{display:flex;align-items:center;gap:6px;font-weight:400;margin:0 0 4px}.gl input,.gl2 input{display:inline-block;width:auto;margin:0}.alh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.alh h2{flex:1;min-width:120px;margin:0;overflow-wrap:anywhere}.pv img{max-width:140px;max-height:100px;border-radius:6px;display:block;margin-bottom:6px}
 .pdfr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;margin:8px 0}.pdfr .tx{flex:1;min-width:140px;overflow-wrap:anywhere;font-weight:600}.pdfr .mut{display:block;font-weight:400;color:var(--mut);font-size:.82rem}.pdfr .btn{padding:6px 12px}
 .rec.grp{border-left-color:var(--pri)}.rec.gi{margin:10px 0 0;padding:12px 14px;background:var(--bg)}
+.seg4{grid-template-columns:repeat(2,1fr)}#s-k.on{border-color:#f5c518;box-shadow:inset 0 -4px #f5c518}
+@media(min-width:620px){.seg4{grid-template-columns:repeat(4,1fr)}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
@@ -116,10 +118,10 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 </form></section>
 
 <section id="t-his" class="tab">
-<div class="bar2"><input id="h-q" type="search" placeholder="Buscar por equipo, etiqueta, nº de serie, persona…"><select id="h-est"><option value="">Todas</option><option value="P">No reparadas</option><option value="R">Reparadas</option><option value="B">De baja</option></select></div>
+<div class="bar2"><input id="h-q" type="search" placeholder="Buscar por equipo, etiqueta, nº de serie, persona…"><select id="h-est"><option value="">Todas</option><option value="P">No reparadas</option><option value="R">Reparadas</option><option value="NR">No recogidas</option><option value="B">De baja</option></select></div>
 <p class="res" id="hres"></p><div id="list"></div></section>
 
-<section id="t-est" class="tab"><div class="seg seg3"><button id="s-n" data-s="N" class="on">No reparados<b id="cn">0</b></button><button id="s-r" data-s="R">Reparados<b id="cr">0</b></button><button id="s-b" data-s="B">De baja<b id="cb">0</b></button></div><div id="est-list"></div></section>
+<section id="t-est" class="tab"><div class="seg seg4"><button id="s-n" data-s="N" class="on">No reparados<b id="cn">0</b></button><button id="s-r" data-s="R">Reparados<b id="cr">0</b></button><button id="s-k" data-s="K">No recogidos<b id="ck">0</b></button><button id="s-b" data-s="B">De baja<b id="cb">0</b></button></div><div id="est-list"></div></section>
 <section id="t-cal" class="tab"><div class="card" id="calbox"></div>
 <div id="cal-day"></div>
 <details id="hdet" class="card"><summary id="hsum">Añadir horario</summary>
@@ -266,17 +268,17 @@ function render(){
  sub();
  $('#dl-eq').innerHTML=[...new Set(items.map(i=>i.equipo))].map(x=>`<option value="${esc(x)}">`).join('');
  const q=$('#h-q').value.toLowerCase().trim(),es=$('#h-est').value;
- const l=items.filter(i=>(!es||es===(isBaja(i)?'B':done(i)?'R':'P'))&&(!q||[i.num,i.equipo,i.etiqueta,i.dejado,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
+ const l=items.filter(i=>(!es||(es==='NR'?done(i)&&!i.recogido:es===(isBaja(i)?'B':done(i)?'R':'P')))&&(!q||[i.num,i.equipo,i.etiqueta,i.dejado,i.persona,i.tel,i.correo,i.motivo,i.sol,i.rep].join(' ').toLowerCase().includes(q)));
  $('#hres').textContent=`${l.length} ${l.length===1?'resultado':'resultados'}`;
  const seen=new Set(),out=[];l.forEach(i=>{if(!i.grupo){out.push(card(i));return}if(seen.has(i.grupo))return;seen.add(i.grupo);out.push(gcard(l.filter(x=>x.grupo===i.grupo).sort((a,b)=>a.num-b.num)))});
  $('#list').innerHTML=out.join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
  est();cal();}
 $('#h-q').oninput=render;$('#h-est').onchange=render;
 let estSel='N';
-function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja);$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
- ['n','r','b'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
- const l=estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
- $('#est-list').innerHTML=l.map(x=>card(x)).join('')||`<div class="card sub">${estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
+function est(){const n=items.filter(pend),r=items.filter(done),bj=items.filter(isBaja),nk=items.filter(i=>done(i)&&!i.recogido);$('#ck').textContent=nk.length;$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;
+ ['n','r','k','b'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
+ const l=estSel==='K'?[...nk].sort((a,b)=>(a.fechaRep||a.fecha).localeCompare(b.fechaRep||b.fecha)):estSel==='N'?[...n].sort((a,b)=>a.fecha.localeCompare(b.fecha)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha)):[...bj].sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
+ $('#est-list').innerHTML=l.map(x=>card(x)).join('')||`<div class="card sub">${estSel==='K'?'No hay equipos pendientes de recoger.':estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':'No hay equipos dados de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est()}};
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10);
  let h=`<div class="calh"><button class="btn" data-c="-1" aria-label="Mes anterior">‹</button><b>${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="btn" data-c="1" aria-label="Mes siguiente">›</button></div><div class="cal">`+['L','M','X','J','V','S','D'].map(d=>`<div class="dw">${d}</div>`).join('')+'<div></div>'.repeat(first);
