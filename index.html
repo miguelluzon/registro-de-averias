@@ -151,6 +151,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <p class="res" style="margin:-4px 0 10px">Si aún no sabéis la hora, borra la fecha y ponla más tarde con «Editar».</p>
 <button class="btn p big" id="ssave">Guardar avería</button><button type="button" id="scancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
 <div class="card" id="snot" style="padding:12px 16px"></div>
+<div class="acts" style="margin:-4px 0 14px"><button type="button" class="btn" id="s-test">🔔 Probar el sonido del aviso</button></div>
 <div class="seg"><button id="ss-n" data-ss="N" class="on">Pendientes<b id="scn">0</b></button><button id="ss-r" data-ss="R">Hechas<b id="scr">0</b></button></div>
 <div class="bar2"><input id="s-q" type="search" placeholder="Buscar estudio o avería…"><select id="s-fe" aria-label="Estudio"><option value="">Todos los estudios</option></select></div>
 <div id="slist"></div>
@@ -700,11 +701,15 @@ function stuAlarms(){const n=Date.now();
   const fire=(key,at,title)=>{if(n<at||n-at>3*36e5)return;const k=`stuN:${x.id}:${x.cuando}:${key}`;if(ls.g(k))return;ls.s(k,'1');avisar(title,body,x)};
   if(av>0&&n<w)fire('a'+av,w-av*6e4,av>=1440?'Mañana hay que ir a un estudio':`Dentro de ${av>=60?(av/60)+(av===60?' hora':' horas'):av+' min'} hay que ir a un estudio`);
   fire('h',w,'¡Hora de ir al estudio!')})}
-document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}
- try{if(!avAudio){avAudio=new Audio('aviso.mp3');avAudio.muted=true;avAudio.play().then(()=>{avAudio.pause();avAudio.currentTime=0;avAudio.muted=false}).catch(()=>{avAudio.muted=false})}}catch{}},true);
-let avAudio;
+let avAudio,avBuf,avLoad;
+function avPrep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}
+ if(!avLoad&&actx)avLoad=fetch('aviso.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,ko)=>actx.decodeAudioData(b,ok,ko))).then(b=>{avBuf=b}).catch(()=>{avLoad=null});
+ if(!avAudio){avAudio=new Audio('aviso.mp3');avAudio.preload='auto'}}
+['pointerdown','touchend','click','keydown'].forEach(t=>document.addEventListener(t,avPrep,true));
 function beepTono(){try{if(!actx)return;const t=actx.currentTime;[0,.35,.7].forEach(o=>{const g=actx.createGain(),os=actx.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.4,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.28);os.connect(g).connect(actx.destination);os.start(t+o);os.stop(t+o+.3)})}catch{}}
-function beep(){try{if(!avAudio)avAudio=new Audio('aviso.mp3');avAudio.muted=false;avAudio.currentTime=0;const p=avAudio.play();if(p&&p.catch)p.catch(beepTono)}catch{beepTono()}}
+function beep(){
+ try{if(actx&&avBuf&&actx.state==='running'){const s=actx.createBufferSource();s.buffer=avBuf;s.connect(actx.destination);s.start();return}}catch{}
+ try{avAudio=avAudio||new Audio('aviso.mp3');avAudio.currentTime=0;const p=avAudio.play();if(p&&p.catch)p.catch(beepTono)}catch{beepTono()}}
 function avisar(title,body,x){beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}
  if('Notification' in window&&Notification.permission==='granted'){const o={body,tag:'stu-'+x.id,icon:'icon.svg',requireInteraction:true,vibrate:[300,150,300]},nn=()=>{try{new Notification(title,o)}catch{}};
   (navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):nn()):Promise.resolve(nn())).catch(nn)}
@@ -713,6 +718,7 @@ function notiUI(){const el=$('#snot'),cal='Si cierras la app del todo no puede a
  if(!('Notification' in window)){el.innerHTML=`<p class="res" style="margin:0">Este navegador no permite avisos del sistema; la app avisará con un mensaje y un pitido mientras esté abierta. ${cal}</p>`;return}
  const p=Notification.permission;
  el.innerHTML=p==='granted'?`<p class="res" style="margin:0"><b style="color:var(--ok)">Avisos activados en este dispositivo.</b> Avisa mientras la app esté abierta, aunque esté en segundo plano. ${cal}</p>`:p==='denied'?`<p class="res" style="margin:0">Los avisos están bloqueados en este navegador; actívalos en sus ajustes para esta página. Mientras tanto la app avisará con un mensaje y un pitido cuando esté abierta. ${cal}</p>`:'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><p class="res" style="margin:0;flex:1;min-width:200px">Activa los avisos para que este dispositivo te avise cuando toque ir a un estudio.</p><button type="button" class="btn p" id="snot-b">Activar avisos</button></div>'}
+$('#s-test').onclick=()=>{avPrep();toast('Sonando…',2500);(avLoad||Promise.resolve()).then(beep,beep)};
 $('#snot').addEventListener('click',async e=>{if(e.target.id==='snot-b'){try{await Notification.requestPermission()}catch{}notiUI()}});
 function sreset(){sedit=null;$('#sf').reset();$('#s-cuando').value=nextHour();$('#s-aviso').value='15';$('#ssave').textContent='Guardar avería';$('#scancel').hidden=true;$('#ssum').textContent='Nueva avería de estudio'}
 function estId(n){const e=ests.find(x=>(x.n||'').toLowerCase()===n.toLowerCase());if(e)return e.id;const id=newId('e');ESDB.put({id,n});ests.push({id,n});return id}
