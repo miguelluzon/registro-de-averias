@@ -700,8 +700,11 @@ function stuAlarms(){const n=Date.now();
   const fire=(key,at,title)=>{if(n<at||n-at>3*36e5)return;const k=`stuN:${x.id}:${x.cuando}:${key}`;if(ls.g(k))return;ls.s(k,'1');avisar(title,body,x)};
   if(av>0&&n<w)fire('a'+av,w-av*6e4,av>=1440?'Mañana hay que ir a un estudio':`Dentro de ${av>=60?(av/60)+(av===60?' hora':' horas'):av+' min'} hay que ir a un estudio`);
   fire('h',w,'¡Hora de ir al estudio!')})}
-document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}},true);
-function beep(){try{if(!actx)return;const t=actx.currentTime;[0,.35,.7].forEach(o=>{const g=actx.createGain(),os=actx.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.4,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.28);os.connect(g).connect(actx.destination);os.start(t+o);os.stop(t+o+.3)})}catch{}}
+document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}
+ try{if(!avAudio){avAudio=new Audio('aviso.mp3');avAudio.muted=true;avAudio.play().then(()=>{avAudio.pause();avAudio.currentTime=0;avAudio.muted=false}).catch(()=>{avAudio.muted=false})}}catch{}},true);
+let avAudio;
+function beepTono(){try{if(!actx)return;const t=actx.currentTime;[0,.35,.7].forEach(o=>{const g=actx.createGain(),os=actx.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.4,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.28);os.connect(g).connect(actx.destination);os.start(t+o);os.stop(t+o+.3)})}catch{}}
+function beep(){try{if(!avAudio)avAudio=new Audio('aviso.mp3');avAudio.muted=false;avAudio.currentTime=0;const p=avAudio.play();if(p&&p.catch)p.catch(beepTono)}catch{beepTono()}}
 function avisar(title,body,x){beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}
  if('Notification' in window&&Notification.permission==='granted'){const o={body,tag:'stu-'+x.id,icon:'icon.svg',requireInteraction:true,vibrate:[300,150,300]},nn=()=>{try{new Notification(title,o)}catch{}};
   (navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):nn()):Promise.resolve(nn())).catch(nn)}
