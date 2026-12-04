@@ -84,10 +84,26 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .seg4{grid-template-columns:repeat(2,1fr)}#s-k.on{border-color:#f5c518;box-shadow:inset 0 -4px #f5c518}
 @media(min-width:620px){.seg4{grid-template-columns:repeat(4,1fr)}}
 .al .c{margin-top:6px}.rec.inv{border-left-color:var(--pri)}.bjo select{display:inline-block;width:auto;min-width:140px;margin:0}
+.cd{position:sticky;top:var(--navh,0px);z-index:4;background:var(--sf);border-bottom:1px solid var(--ln);padding:6px 16px;display:flex;flex-direction:column;gap:6px}.cd[hidden]{display:none}
+.cdi{max-width:868px;width:100%;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-left:5px solid var(--pri);border-radius:8px;padding:7px 12px;cursor:pointer}
+.cdh{font-weight:700;font-size:1.05rem}.cdx{min-width:0}.cdx b,.cdx span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cdx span{color:var(--mut);font-size:.85rem}
+.cdt{font-weight:700;white-space:nowrap;text-align:right;color:var(--pri)}
+.cdi[data-lv=amb]{border-left-color:var(--pen)}.cdi[data-lv=amb] .cdt{color:var(--pen)}
+.cdi[data-lv=red]{border-left-color:var(--bad);background:var(--festb)}.cdi[data-lv=red] .cdt{color:var(--bad)}
+.cdi[data-lv=late]{background:#b3261e;border-color:#b3261e;color:#fff}.cdi[data-lv=late] .cdx span,.cdi[data-lv=late] .cdt{color:#fff}
+.cdi.more{display:block;text-align:center;color:var(--pri);font-weight:600;border-left-color:var(--ln);padding:5px}
+@media(max-width:560px){.cdi{grid-template-columns:auto 1fr}.cdt{grid-column:1/-1;text-align:left;font-size:.92rem}}
+.rec.stu{border-left-color:var(--pri)}.rec.stu[data-lv=amb]{border-left-color:var(--pen)}.rec.stu[data-lv=red],.rec.stu[data-lv=late]{border-left-color:var(--bad)}.rec.stu.ok{border-left-color:var(--ok)}
+.cdl{font-size:1.15rem;font-weight:700;color:var(--pri);margin:6px 0 10px!important}.rec.stu[data-lv=amb] .cdl{color:var(--pen)}.rec.stu[data-lv=red] .cdl,.rec.stu[data-lv=late] .cdl{color:var(--bad)}
+.rec.stu[data-lv=late] .badge{background:var(--festb);color:var(--bad)}
+.sgh{font-size:.95rem;margin:18px 0 8px;display:flex;gap:8px;align-items:center}.rec.fl{outline:3px solid var(--pri);outline-offset:2px}
+#ss-n.on{border-color:var(--pen);box-shadow:inset 0 -4px var(--pen)}#ss-r.on{border-color:var(--ok);box-shadow:inset 0 -4px var(--ok)}
+.eql .sbt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.eql .sbt .btn.n{color:var(--ink)}.eql .sbt .btn.pp2{color:var(--pri)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
-<nav><button data-t="reg" class="on">Nueva</button><button data-t="his">Registro</button><button data-t="est">Estado</button><button data-t="cal">Calendario</button><button data-t="pre">Préstamos</button><button data-t="inv">Inventario</button><button data-t="inf">Información</button><button data-t="dat">Datos</button></nav>
+<nav><button data-t="reg" class="on">Nueva</button><button data-t="his">Registro</button><button data-t="est">Estado</button><button data-t="stu">Estudios</button><button data-t="cal">Calendario</button><button data-t="pre">Préstamos</button><button data-t="inv">Inventario</button><button data-t="inf">Información</button><button data-t="dat">Datos</button></nav>
+<div id="cd" class="cd" hidden aria-live="off"></div>
 <main>
 <section id="t-reg" class="tab on"><form id="frm" class="card">
 <h2 id="ftitle">Nueva avería</h2><p class="sub">Rellena lo básico; el resto puedes completarlo después.</p>
@@ -123,6 +139,26 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <p class="res" id="hres"></p><div id="list"></div></section>
 
 <section id="t-est" class="tab"><div class="seg seg4"><button id="s-n" data-s="N" class="on">No reparados<b id="cn">0</b></button><button id="s-r" data-s="R">Reparados<b id="cr">0</b></button><button id="s-k" data-s="K">No recogidos<b id="ck">0</b></button><button id="s-b" data-s="B">De baja<b id="cb">0</b></button></div><div id="est-list"></div></section>
+<section id="t-stu" class="tab">
+<details id="sdet" class="card"><summary id="ssum">Nueva avería de estudio</summary>
+<p class="sub">Apunta lo que pone en el cuaderno del estudio y a qué hora hay que ir. La app avisará antes y, si es para hoy, verás arriba la cuenta atrás.</p>
+<form id="sf"><div class="g">
+<label class="w">Estudio<input id="s-est" list="dl-est" required autocomplete="off" placeholder="Ej.: Estudio 1, Plató A…"></label>
+<label class="w">Avería<textarea id="s-desc" required placeholder="Lo que han apuntado en el cuaderno"></textarea></label>
+<label>Fecha y hora a la que hay que ir<input id="s-cuando" type="datetime-local"></label>
+<label>Avisar<select id="s-aviso"><option value="0">A la hora</option><option value="5">5 min antes</option><option value="15">15 min antes</option><option value="30">30 min antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="1440">1 día antes</option></select></label>
+<label class="w">Notas (opcional)<input id="s-nota" autocomplete="off" placeholder="Ej.: preguntar por Juan, llevar escalera…"></label></div>
+<p class="res" style="margin:-4px 0 10px">Si aún no sabéis la hora, borra la fecha y ponla más tarde con «Editar».</p>
+<button class="btn p big" id="ssave">Guardar avería</button><button type="button" id="scancel" class="btn big" hidden style="margin-top:8px">Cancelar edición</button></form></details>
+<div class="card" id="snot" style="padding:12px 16px"></div>
+<div class="seg"><button id="ss-n" data-ss="N" class="on">Pendientes<b id="scn">0</b></button><button id="ss-r" data-ss="R">Hechas<b id="scr">0</b></button></div>
+<div class="bar2"><input id="s-q" type="search" placeholder="Buscar estudio o avería…"><select id="s-fe" aria-label="Estudio"><option value="">Todos los estudios</option></select></div>
+<div id="slist"></div>
+<details id="sedet" class="card" style="margin-top:14px"><summary>Estudios (<span id="sen">0</span>)</summary>
+<p class="sub">Los estudios a los que dais mantenimiento. También se crean solos al apuntar una avería con un nombre nuevo.</p>
+<form id="sef" class="eqadd"><input id="se-n" required autocomplete="off" placeholder="Nombre del estudio" aria-label="Nombre del estudio"><button class="btn p">Añadir</button></form>
+<ul id="selist" class="eql"></ul></details>
+<datalist id="dl-est"></datalist></section>
 <section id="t-cal" class="tab"><div class="card" id="calbox"></div>
 <div id="cal-day"></div>
 <details id="hdet" class="card"><summary id="hsum">Añadir horario</summary>
@@ -200,7 +236,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 
 <section id="t-dat" class="tab"><div class="card"><h2>Excel y copia de seguridad</h2>
 <p class="sub">Los datos se guardan en la nube y los ve todo el equipo. Descarga una copia de vez en cuando.</p>
-<div class="acts"><button class="btn p" id="x-csv">Excel de averías (.csv)</button><button class="btn" id="x-pcsv">Excel de préstamos (.csv)</button><button class="btn" id="x-icsv">Excel de inventario (.csv)</button><button class="btn" id="x-json">Copia de seguridad (.json)</button><button class="btn" onclick="$('#imp').click()">Restaurar copia</button></div>
+<div class="acts"><button class="btn p" id="x-csv">Excel de averías (.csv)</button><button class="btn" id="x-pcsv">Excel de préstamos (.csv)</button><button class="btn" id="x-icsv">Excel de inventario (.csv)</button><button class="btn" id="x-scsv">Excel de averías de estudios (.csv)</button><button class="btn" id="x-json">Copia de seguridad (.json)</button><button class="btn" onclick="$('#imp').click()">Restaurar copia</button></div>
 <input id="imp" type="file" accept=".json,application/json" hidden></div>
 <div class="card"><h2>Borrar todo</h2><p class="sub">Elimina todas las averías para todo el equipo. Los préstamos y el inventario no se tocan.</p><button class="btn d" id="wipe">Borrar todo</button></div>
 <div class="card"><h2>Sesión</h2><p class="sub">Los datos se comparten con todo el equipo y también funcionan sin conexión.</p><button class="btn" id="out">Cerrar sesión</button></div></section>
@@ -218,6 +254,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div class="yn" id="ll-yn"><button type="button" class="btn" id="ll-si">Sí</button><button type="button" class="btn on" id="ll-no">No</button></div></div>
 <div class="acts"><button type="button" class="btn" id="rep-cancel">Cancelar</button><button type="button" class="btn p" id="rep-ok" hidden>Guardar</button></div></dialog>
 <dialog id="dimg" style="max-width:min(95vw,900px)"><img id="dimg-i" alt="" style="max-width:100%;max-height:75vh;display:block;margin:0 auto"><div class="acts"><button class="btn" id="dimg-x">Cerrar</button></div></dialog>
+<dialog id="dav"><h2 id="dav-t" style="margin:0 0 8px;color:var(--bad)"></h2><p id="dav-b"></p><div class="acts"><button class="btn" id="dav-ok">Vale</button><button class="btn p" id="dav-ver">Ver avería</button></div></dialog>
 <dialog id="dlg"><p id="dmsg"></p><div class="acts"><button class="btn" id="dno">No</button><button class="btn p" id="dyes">Sí</button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -616,8 +653,99 @@ $('#t-inf').addEventListener('click',async e=>{
   const ph=phOf(i),pl=pdOf(i);
   $('#i-prev').innerHTML=(ph.length?`<div class="pv"><p class="res" style="margin:0 0 6px">Fotos actuales (marca las que quieras quitar):</p><div class="gal">${ph.map(p=>`<label class="gl"><img src="${esc(p.src)}" alt=""><span><input type="checkbox" class="i-rmf" value="${esc(p.id)}">Quitar</span></label>`).join('')}</div></div>`:'')+(pl.length?`<div class="pv"><p class="res" style="margin:0 0 4px">PDFs actuales (marca los que quieras quitar):</p>${pl.map(p=>`<label class="gl2"><input type="checkbox" class="i-rmp" value="${esc(p.id)}">📄 ${esc(p.name)} (${fsz(p.size)})</label>`).join('')}</div>`:'')+((ph.length||pl.length)?'<p class="res">Lo que elijas abajo se añade a lo que ya hay.</p>':'');
   $('#isum').textContent='Editando información';$('#isave').textContent='Guardar cambios';$('#icancel').hidden=false;$('#idet').open=true;$('#idet').scrollIntoView({block:'start'})}});
+/* ===== Estudios: averías de los cuadernos, avisos y cuenta atrás ===== */
+let ests=[],stuAv=[],ssel='N',sedit=null,bDay='',actx;
+const AVL={0:'A la hora',5:'5 min antes',15:'15 min antes',30:'30 min antes',60:'1 hora antes',120:'2 horas antes',1440:'1 día antes'};
+const ls={g:k=>{try{return localStorage.getItem(k)}catch{return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const eName=id=>(ests.find(e=>e.id===id)||{}).n||'(estudio borrado)';
+const sDone=x=>x.estado==='Hecha',wTime=x=>new Date(x.cuando).getTime(),avOf=x=>+(x.aviso??15);
+const hms=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h} h ${pad(m)} min ${pad(x)} s`:`${m} min ${pad(x)} s`};
+const lvOf=d=>d<0?'late':d<9e5?'red':d<36e5?'amb':'ok';
+const hhmm=w=>new Date(w).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const fDia=c=>{const k=c.slice(0,10),h=hhmm(c);return k===day()?'Hoy, '+h:k===dstr(new Date(Date.now()+864e5))?'Mañana, '+h:cap(new Date(c).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+', '+h};
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nextHour=()=>{const d=new Date();d.setHours(d.getHours()+1,0,0,0);return `${dstr(d)}T${pad(d.getHours())}:00`};
+const setNavH=()=>document.documentElement.style.setProperty('--navh',(matchMedia('(min-width:760px)').matches?$('nav').offsetHeight:0)+'px');addEventListener('resize',setNavH);
+function onEst(a){ests=a.sort((x,y)=>ncmp(x.n,y.n));stuView()}
+function onStu(a){stuAv=a;stuView()}
+function scard(x){const pd=!sDone(x),k=x.cuando?x.cuando.slice(0,10):'',hoy=pd&&k===day(),late=pd&&k&&k<day();
+ return `<article class="rec stu${sDone(x)?' ok':''}" id="sa-${esc(x.id)}"${hoy?` data-lv="${lvOf(wTime(x)-Date.now())}"`:late?' data-lv="late"':''}><div class="rh"><b>${esc(eName(x.est))}</b><span class="badge">${sDone(x)?'Hecha':x.cuando?esc(fDia(x.cuando)):'Sin hora'}</span></div>
+<p style="white-space:pre-wrap">${esc(x.desc)}</p>${hoy?`<p class="cdl"><span data-w="${wTime(x)}"></span></p>`:''}
+<dl class="dl">${x.cuando?`<dt>Hay que ir</dt><dd>${fmt(x.cuando)}</dd>${pd?`<dt>Aviso</dt><dd>${AVL[avOf(x)]||avOf(x)+' min antes'}</dd>`:''}`:''}${x.nota?`<dt>Notas</dt><dd>${esc(x.nota)}</dd>`:''}<dt>Apuntada</dt><dd>${fmt(x.fecha)}</dd>${sDone(x)?`<dt>Hecha</dt><dd>${x.fechaHecha?fmt(x.fechaHecha):'Sí'}</dd>${x.hecho?`<dt>Qué se hizo</dt><dd>${esc(x.hecho)}</dd>`:''}`:''}</dl>
+<div class="acts">${pd?`<button class="btn ok" data-sa="ok" data-id="${esc(x.id)}">Hecha</button>`:`<button class="btn" data-sa="reo" data-id="${esc(x.id)}">Reabrir</button>`}<button class="btn" data-sa="ed" data-id="${esc(x.id)}">Editar</button>${x.cuando&&pd?`<button class="btn" data-sa="ics" data-id="${esc(x.id)}">Añadir al calendario del móvil</button>`:''}<button class="btn d" data-sa="del" data-id="${esc(x.id)}">Borrar</button></div></article>`}
+function stuView(){
+ $('#dl-est').innerHTML=ests.map(e=>`<option value="${esc(e.n)}">`).join('');
+ const fv=$('#s-fe').value;$('#s-fe').innerHTML='<option value="">Todos los estudios</option>'+ests.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('');if(fv&&ests.some(e=>e.id===fv))$('#s-fe').value=fv;
+ $('#sen').textContent=ests.length;
+ $('#selist').innerHTML=ests.map(e=>{const p=stuAv.filter(x=>x.est===e.id&&!sDone(x)).length;return `<li><span>${esc(e.n)}<br><span class="mut">${p?p+' '+(p===1?'avería pendiente':'averías pendientes'):'Sin averías pendientes'}</span></span><span class="sbt"><button type="button" class="btn pp2" data-se="new" data-id="${esc(e.id)}">Nueva avería</button><button type="button" class="btn n" data-se="ren" data-id="${esc(e.id)}">Renombrar</button><button type="button" class="btn" data-se="del" data-id="${esc(e.id)}">Borrar</button></span></li>`}).join('')||'<li class="mut">Todavía no hay estudios.</li>';
+ const pe=stuAv.filter(x=>!sDone(x)),he=stuAv.filter(sDone);$('#scn').textContent=pe.length;$('#scr').textContent=he.length;
+ $('#ss-n').classList.toggle('on',ssel==='N');$('#ss-r').classList.toggle('on',ssel==='R');
+ const q=$('#s-q').value.toLowerCase().trim(),fe=$('#s-fe').value,ok=x=>(!fe||x.est===fe)&&(!q||[eName(x.est),x.desc,x.nota,x.hecho].join(' ').toLowerCase().includes(q));
+ let h='';
+ if(ssel==='N'){const t=day(),g={late:[],hoy:[],prox:[],sin:[]};
+  pe.filter(ok).forEach(x=>{if(!x.cuando)g.sin.push(x);else{const k=x.cuando.slice(0,10);(k<t?g.late:k===t?g.hoy:g.prox).push(x)}});
+  const by=(a,b)=>(a.cuando||a.fecha||'').localeCompare(b.cuando||b.fecha||'');
+  [['late','Atrasadas (de días anteriores)'],['hoy','Hoy'],['prox','Próximos días'],['sin','Sin hora fijada']].forEach(([k,tt])=>{if(g[k].length)h+=`<h2 class="sgh">${tt} <span class="num">${g[k].length}</span></h2>`+g[k].sort(by).map(scard).join('')});
+  h=h||`<div class="card sub">${q||fe?'No hay averías que coincidan.':'No hay averías pendientes en los estudios.'}</div>`}
+ else h=he.filter(ok).sort((a,b)=>(b.fechaHecha||'').localeCompare(a.fechaHecha||'')).map(scard).join('')||`<div class="card sub">${q||fe?'No hay averías que coincidan.':'Todavía no hay averías hechas.'}</div>`;
+ $('#slist').innerHTML=h;stuBanner();cdTick()}
+function stuBanner(){const t=day(),l=stuAv.filter(x=>!sDone(x)&&x.cuando&&x.cuando.slice(0,10)===t).sort((a,b)=>a.cuando.localeCompare(b.cuando)),b=$('#cd');bDay=t;
+ b.hidden=!l.length;
+ b.innerHTML=l.slice(0,2).map(x=>{const w=wTime(x);return `<button class="cdi" data-lv="${lvOf(w-Date.now())}" data-go="${esc(x.id)}"><span class="cdh">${hhmm(w)}</span><span class="cdx"><b>${esc(eName(x.est))}</b><span>${esc(x.desc)}</span></span><span class="cdt" data-w="${w}"></span></button>`}).join('')+(l.length>2?`<button class="cdi more" data-go="">y ${l.length-2} ${l.length-2===1?'avería más':'averías más'} hoy en estudios…</button>`:'');setNavH()}
+function cdTick(){if(bDay&&bDay!==day()){stuView();return}const n=Date.now();
+ $$('[data-w]').forEach(el=>{const d=+el.dataset.w-n,box=el.closest('[data-lv]');el.textContent=d>=0?'Faltan '+hms(d):'¡Hora de ir! (hace '+hms(-d)+')';if(box)box.dataset.lv=lvOf(d)});stuAlarms()}
+setInterval(cdTick,1000);
+function stuAlarms(){const n=Date.now();
+ stuAv.forEach(x=>{if(sDone(x)||!x.cuando)return;const w=wTime(x),av=avOf(x),body=`${eName(x.est)}: ${String(x.desc||'').slice(0,160)} (${fDia(x.cuando)})`;
+  const fire=(key,at,title)=>{if(n<at||n-at>3*36e5)return;const k=`stuN:${x.id}:${x.cuando}:${key}`;if(ls.g(k))return;ls.s(k,'1');avisar(title,body,x)};
+  if(av>0&&n<w)fire('a'+av,w-av*6e4,av>=1440?'Mañana hay que ir a un estudio':`Dentro de ${av>=60?(av/60)+(av===60?' hora':' horas'):av+' min'} hay que ir a un estudio`);
+  fire('h',w,'¡Hora de ir al estudio!')})}
+document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}},true);
+function beep(){try{if(!actx)return;const t=actx.currentTime;[0,.35,.7].forEach(o=>{const g=actx.createGain(),os=actx.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.4,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.28);os.connect(g).connect(actx.destination);os.start(t+o);os.stop(t+o+.3)})}catch{}}
+function avisar(title,body,x){beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}
+ if('Notification' in window&&Notification.permission==='granted'){const o={body,tag:'stu-'+x.id,icon:'icon.svg',requireInteraction:true,vibrate:[300,150,300]},nn=()=>{try{new Notification(title,o)}catch{}};
+  (navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):nn()):Promise.resolve(nn())).catch(nn)}
+ const d=$('#dav');$('#dav-t').textContent=title;$('#dav-b').textContent=body;$('#dav-ver').onclick=()=>{d.close();show('stu');goStu(x.id)};$('#dav-ok').onclick=()=>d.close();if(!d.open)d.showModal()}
+function notiUI(){const el=$('#snot'),cal='Si cierras la app del todo no puede avisar: para eso usa «Añadir al calendario del móvil» en cada avería.';
+ if(!('Notification' in window)){el.innerHTML=`<p class="res" style="margin:0">Este navegador no permite avisos del sistema; la app avisará con un mensaje y un pitido mientras esté abierta. ${cal}</p>`;return}
+ const p=Notification.permission;
+ el.innerHTML=p==='granted'?`<p class="res" style="margin:0"><b style="color:var(--ok)">Avisos activados en este dispositivo.</b> Avisa mientras la app esté abierta, aunque esté en segundo plano. ${cal}</p>`:p==='denied'?`<p class="res" style="margin:0">Los avisos están bloqueados en este navegador; actívalos en sus ajustes para esta página. Mientras tanto la app avisará con un mensaje y un pitido cuando esté abierta. ${cal}</p>`:'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><p class="res" style="margin:0;flex:1;min-width:200px">Activa los avisos para que este dispositivo te avise cuando toque ir a un estudio.</p><button type="button" class="btn p" id="snot-b">Activar avisos</button></div>'}
+$('#snot').addEventListener('click',async e=>{if(e.target.id==='snot-b'){try{await Notification.requestPermission()}catch{}notiUI()}});
+function sreset(){sedit=null;$('#sf').reset();$('#s-cuando').value=nextHour();$('#s-aviso').value='15';$('#ssave').textContent='Guardar avería';$('#scancel').hidden=true;$('#ssum').textContent='Nueva avería de estudio'}
+function estId(n){const e=ests.find(x=>(x.n||'').toLowerCase()===n.toLowerCase());if(e)return e.id;const id=newId('e');ESDB.put({id,n});ests.push({id,n});return id}
+$('#sf').onsubmit=e=>{e.preventDefault();const en=$('#s-est').value.trim(),desc=$('#s-desc').value.trim();if(!en||!desc)return;
+ const old=sedit?stuAv.find(x=>x.id===sedit):null,o={...(old||{id:newId('s'),estado:'Pendiente',fecha:now()}),est:estId(en),desc,cuando:$('#s-cuando').value,aviso:+$('#s-aviso').value,nota:$('#s-nota').value.trim()};
+ EADB.put(o);toast(old?'Avería actualizada':o.cuando&&o.cuando.slice(0,10)===day()?'Guardada. Verás la cuenta atrás arriba':'Avería guardada');sreset();$('#sdet').open=false;ssel='N';stuView()};
+$('#scancel').onclick=()=>{sreset();$('#sdet').open=false};
+$('#sdet').addEventListener('toggle',()=>{if($('#sdet').open&&!sedit&&!$('#s-desc').value)$('#s-cuando').value=nextHour()});
+$('#sef').onsubmit=e=>{e.preventDefault();const n=$('#se-n').value.trim();if(!n)return;if(ests.some(x=>(x.n||'').toLowerCase()===n.toLowerCase())){toast('Ya hay un estudio con ese nombre');return}ESDB.put({id:newId('e'),n});toast('Estudio añadido');$('#sef').reset()};
+$('#s-q').oninput=stuView;$('#s-fe').onchange=stuView;
+function goStu(id){$('#s-q').value='';$('#s-fe').value='';ssel='N';stuView();const el=document.getElementById('sa-'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('fl');setTimeout(()=>el.classList.remove('fl'),1800)}}
+$('#cd').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;show('stu');if(b.dataset.go)goStu(b.dataset.go);else{ssel='N';stuView()}};
+function ics(x){const d=new Date(x.cuando),f=t=>t.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),ie=v=>String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'),en=eName(x.est);
+ const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Registro de averias//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+x.id+'@registro-de-averias','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'DTEND:'+f(new Date(d.getTime()+36e5)),'SUMMARY:'+ie('Avería en '+en),'DESCRIPTION:'+ie(x.desc+(x.nota?'\nNotas: '+x.nota:'')),'LOCATION:'+ie(en),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie('Avería en '+en),'TRIGGER:-PT'+avOf(x)+'M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ dl(`aviso-${en.replace(/[^\wÀ-ÿ-]+/g,'_')}-${x.cuando.slice(0,10)}.ics`,t,'text/calendar');toast('Abre el archivo para añadirlo al calendario',4000)}
+$('#t-stu').addEventListener('click',async e=>{
+ const sg=e.target.closest('[data-ss]');if(sg){ssel=sg.dataset.ss;stuView();return}
+ const se=e.target.closest('[data-se]');if(se){const es=ests.find(x=>x.id===se.dataset.id);if(!es)return;const a=se.dataset.se;
+  if(a==='new'){sreset();$('#s-est').value=es.n;$('#sdet').open=true;$('#sdet').scrollIntoView({block:'start'});$('#s-desc').focus()}
+  if(a==='ren'){const v=(prompt('Nuevo nombre del estudio',es.n)||'').trim();if(!v||v===es.n)return;if(ests.some(x=>x.id!==es.id&&(x.n||'').toLowerCase()===v.toLowerCase())){toast('Ya hay un estudio con ese nombre');return}ESDB.put({...es,n:v});toast('Estudio renombrado')}
+  if(a==='del'){const l=stuAv.filter(x=>x.est===es.id);if(await ask(l.length?`¿Borrar el estudio «${es.n}» y sus ${l.length} averías? Se borrará para todo el equipo.`:`¿Borrar el estudio «${es.n}»?`)){l.forEach(x=>EADB.del(x.id));ESDB.del(es.id);toast('Estudio borrado')}}
+  return}
+ const b=e.target.closest('[data-sa]');if(!b)return;const x=stuAv.find(y=>y.id===b.dataset.id);if(!x)return;const a=b.dataset.sa;
+ if(a==='ok'){const r=prompt(`Avería de ${eName(x.est)} hecha. ¿Qué se ha hecho? (opcional)`,'');if(r===null)return;const o={...x,estado:'Hecha',fechaHecha:now()};if(r.trim())o.hecho=r.trim();EADB.put(o);toast('Marcada como hecha')}
+ if(a==='reo'&&await ask(`¿Volver a poner como pendiente la avería de ${eName(x.est)}?`)){const o={...x,estado:'Pendiente'};delete o.fechaHecha;EADB.put(o)}
+ if(a==='del'&&await ask(`¿Borrar esta avería de ${eName(x.est)}? Se borrará para todo el equipo.`)){EADB.del(x.id);toast('Avería borrada')}
+ if(a==='ics')ics(x);
+ if(a==='ed'){sreset();sedit=x.id;$('#s-est').value=eName(x.est);$('#s-desc').value=x.desc||'';$('#s-cuando').value=x.cuando||'';$('#s-aviso').value=String(avOf(x));$('#s-nota').value=x.nota||'';
+  $('#ssum').textContent='Editando avería';$('#ssave').textContent='Guardar cambios';$('#scancel').hidden=false;$('#sdet').open=true;$('#sdet').scrollIntoView({block:'start'})}});
+$('#x-scsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
+ const H=['Estudio','Avería','Hay que ir','Aviso','Notas','Estado','Apuntada','Hecha','Qué se hizo'];
+ const r=[...stuAv].sort((a,b)=>(a.cuando||a.fecha||'').localeCompare(b.cuando||b.fecha||'')).map(x=>[eName(x.est),x.desc,(x.cuando||'').replace('T',' '),x.cuando?AVL[avOf(x)]:'',x.nota,sDone(x)?'Hecha':'Pendiente',(x.fecha||'').replace('T',' '),(x.fechaHecha||'').replace('T',' '),x.hecho].map(q).join(';'));
+ dl(`averias-estudios-${day()}.csv`,'\ufeff'+[H.map(q).join(';'),...r].join('\r\n'),'text/csv')};
 ireset();infoView();
 vreset();invView();
+sreset();notiUI();stuView();setNavH();
 hreset();
 resetForm();presetForm();
 sub();
@@ -650,6 +778,7 @@ $('#out').onclick=()=>DB.logout();
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#l-err').textContent='';try{await signInWithEmailAndPassword(auth,$('#l-mail').value.trim(),$('#l-pass').value)}catch{$('#l-err').textContent='Correo o contraseña incorrectos.'}};
 const hpcol=collection(fs,'horariosPersonas'),hcol=collection(fs,'horarios'),acol=collection(fs,'albumes'),icol=collection(fs,'info'),scol=collection(fs,'invSalas'),vcol=collection(fs,'inventario');
 const mk=c=>({put:o=>{try{const {id,...d}=o;(id?setDoc(doc(c,id),d):addDoc(c,d)).catch(fail)}catch(e){fail(e)}},del:id=>deleteDoc(doc(c,id)).catch(fail)});
+const escol=collection(fs,'estudios'),eacol=collection(fs,'estudioAverias');window.ESDB=mk(escol);window.EADB=mk(eacol);
 const fcol=collection(fs,'infoArchivos'),CHK=700000;
 window.FDB={save:async(id,b64)=>{const n=Math.ceil(b64.length/CHK);for(let i=0;i<n;i+=3){const b=writeBatch(fs);for(let k=i;k<Math.min(n,i+3);k++)b.set(doc(fcol,id+'_'+k),{k:id,i:k,d:b64.slice(k*CHK,(k+1)*CHK)});await b.commit()}},
  get:async(id,n)=>{let t='';for(let i=0;i<n;i++){const x=await getDoc(doc(fcol,id+'_'+i));if(!x.exists())throw new Error('Faltan partes del PDF');t+=x.data().d}return t},
@@ -661,6 +790,8 @@ onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;subs.forEach(f=>f());subs=[];
  if(u){const err=t=>e=>toast('Sin acceso a '+t+' ('+(e.code||'error')+'). Revisa las reglas de Firebase.',9000),L=s=>s.docs.map(d=>({...d.data(),id:d.id}));
   subs.push(
    onSnapshot(query(fcol,where('t','==','f')),s=>onFotos(L(s)),err('las fotos')),
+   onSnapshot(escol,s=>onEst(L(s)),err('los estudios')),
+   onSnapshot(eacol,s=>onStu(L(s)),err('las averías de estudios')),
    onSnapshot(acol,s=>onAlb(L(s)),err('los álbumes')),
    onSnapshot(icol,s=>onInfo(L(s)),err('la información')),
    onSnapshot(scol,s=>onSalas(L(s)),err('las salas del inventario')),
@@ -670,7 +801,7 @@ onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;subs.forEach(f=>f());subs=[];
    onSnapshot(ccol,s=>onCat(L(s)),err('los equipos para prestar')),
    onSnapshot(pcol,s=>onLoans(L(s)),err('los préstamos')),
    onSnapshot(col,s=>onData(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,num:x.num||0,motivo:x.motivo??''}})),err('las averías')))}
- else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([]);onFotos([]);onSalas([]);onInv([])}});
+ else{seeded=false;onData([]);onLoans([]);onCat([]);onPeople([]);onShifts([]);onAlb([]);onInfo([]);onFotos([]);onSalas([]);onInv([]);onEst([]);onStu([])}});
 }
 </script>
 </body></html>
