@@ -99,6 +99,8 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .sgh{font-size:.95rem;margin:18px 0 8px;display:flex;gap:8px;align-items:center}.rec.fl{outline:3px solid var(--pri);outline-offset:2px}
 #ss-n.on{border-color:var(--pen);box-shadow:inset 0 -4px var(--pen)}#ss-r.on{border-color:var(--ok);box-shadow:inset 0 -4px var(--ok)}
 .eql .sbt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.eql .sbt .btn.n{color:var(--ink)}.eql .sbt .btn.pp2{color:var(--pri)}
+#dhis{max-width:560px}.hi{border:1px solid var(--ln);border-left:4px solid var(--pen);border-radius:6px;padding:10px 12px;margin:8px 0;background:var(--bg)}.hi.ok{border-left-color:var(--ok)}.hi.baja{border-left-color:var(--mut)}.hi.baja .badge{background:var(--sf);color:var(--mut);border:1px solid var(--ln)}.hih{display:flex;gap:8px;align-items:center;margin-bottom:6px}.hih b{flex:1}.hi .dl{font-size:.88rem}
+.fhist{background:var(--penb);border:1px solid var(--pen);border-radius:6px;padding:8px 10px;margin:8px 0 0;font-size:.88rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fhist[hidden]{display:none}.fhist span{flex:1;min-width:180px}.fhist .btn{padding:5px 10px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><g fill="#d0021b"><circle cx="256" cy="170" r="70" fill="none" stroke="#d0021b" stroke-width="34" stroke-dasharray="27.49 27.49"/><circle cx="256" cy="170" r="64"/></g><circle cx="256" cy="170" r="28" fill="#fff"/><g fill="none" stroke="#d0021b" stroke-width="30"><path d="M91 307V443M91 322H130A31 31 0 0 1 130 384H91M118 384L168 443"/><path d="M421 322H351V428H421M351 375H411"/></g><path fill="#d0021b" d="M206 443V307H240L276 367V307H306V443H272L236 383V443Z"/></svg><div><h1>Registro de averías</h1><small id="sub"></small></div><div class="clock" id="clock"></div></div></header>
@@ -111,6 +113,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div class="w"><label for="f-equipo" style="margin-bottom:6px">Equipos</label>
 <input id="f-equipo" list="dl-eq" autocomplete="off" placeholder="Equipo">
 <div class="eqadd" style="margin-top:8px"><input id="f-etq" autocomplete="off" aria-label="Etiqueta de RTVE o número de serie" placeholder="Etiqueta de RTVE / Nº de serie (opcional)"><button type="button" class="btn" id="eq-add">Añadir</button></div>
+<div class="fhist" id="f-hist" hidden></div>
 <textarea id="f-emo" aria-label="Motivo de este equipo" placeholder="Motivo de la avería de este equipo (opcional: si lo dejas vacío usa el motivo general de abajo)" style="margin-top:8px;min-height:56px"></textarea>
 <ul id="eq-list" class="eql"></ul>
 <p class="res" style="margin:8px 0 14px">Si tienes varios equipos con el mismo nombre, pon la etiqueta de RTVE o el nº de serie de cada uno (es opcional). Cada equipo se guarda como una avería con su propio número y la misma persona. Si un equipo tiene una avería distinta, escribe su motivo en el cuadro de arriba antes de pulsar «Añadir»; los equipos sin motivo propio usan el motivo general de abajo.</p></div>
@@ -256,6 +259,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div class="acts"><button type="button" class="btn" id="rep-cancel">Cancelar</button><button type="button" class="btn p" id="rep-ok" hidden>Guardar</button></div></dialog>
 <dialog id="dimg" style="max-width:min(95vw,900px)"><img id="dimg-i" alt="" style="max-width:100%;max-height:75vh;display:block;margin:0 auto"><div class="acts"><button class="btn" id="dimg-x">Cerrar</button></div></dialog>
 <dialog id="dav"><h2 id="dav-t" style="margin:0 0 8px;color:var(--bad)"></h2><p id="dav-b"></p><div class="acts"><button class="btn" id="dav-ok">Vale</button><button class="btn p" id="dav-ver">Ver avería</button></div></dialog>
+<dialog id="dhis"><h2 id="dhis-t" style="margin:0 0 4px"></h2><div id="dhis-b"></div><div class="acts"><button type="button" class="btn p" id="dhis-ok">Entendido</button></div></dialog>
 <dialog id="dlg"><p id="dmsg"></p><div class="acts"><button class="btn" id="dno">No</button><button class="btn p" id="dyes">Sí</button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -285,9 +289,21 @@ const askRep=i=>new Promise(r=>{const d=$('#drep');let ll=false;const gr=!!(i.gr
 function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?0:loans.filter(l=>!isDev(l)).length;const sr=items.filter(i=>done(i)&&!i.recogido).length;$('#sub').textContent=`${items.length} registradas, ${pe} sin reparar, ${sr} equipos sin recoger, ${np} equipos prestados`}
 function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}`}
 tick();setInterval(tick,15000);
-function onData(a){items=a.sort((x,y)=>(y.num||0)-(x.num||0)||y.fecha.localeCompare(x.fecha));render()}
+const nEt=s=>String(s||'').toLowerCase().replace(/\s+/g,'');let etMap=new Map();
+function onData(a){items=a.sort((x,y)=>(y.num||0)-(x.num||0)||y.fecha.localeCompare(x.fecha));etMap=new Map();items.forEach(i=>{const k=nEt(i.etiqueta);if(k)etMap.set(k,(etMap.get(k)||0)+1)});render();histHint()}
+const histOf=(e,ex=[])=>{const k=nEt(e);return k?items.filter(i=>nEt(i.etiqueta)===k&&!ex.includes(i.id)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')):[]};
+const estTxt=i=>isBaja(i)?'De baja'+(BAJA[i.baja]?' ('+BAJA[i.baja].toLowerCase()+')':''):done(i)?'Reparado':'Sin reparar';
+const veces=n=>n===1?'1 vez':n+' veces';
+const histHTML=l=>l.map(i=>`<div class="hi ${isBaja(i)?'baja':done(i)?'ok':''}"><div class="hih"><b>#${i.num} · ${fmt(i.fecha)}</b><span class="badge">${esc(estTxt(i))}</span></div><dl class="dl"><dt>Equipo</dt><dd>${esc(i.equipo)}</dd><dt>Avería</dt><dd>${esc(i.motivo)||'Sin indicar'}</dd>${i.sol?`<dt>Solución</dt><dd>${esc(i.sol)}</dd>`:''}${i.rep?`<dt>Repuestos</dt><dd>${esc(i.rep)}</dd>`:''}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${isBaja(i)&&i.fechaBaja?`<dt>Baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}<dt>Lo trajo</dt><dd>${esc(i.persona)||'Sin indicar'}</dd></dl></div>`).join('');
+function showHist(gs,titulo){const d=$('#dhis');$('#dhis-t').textContent=titulo||(gs.length>1?'Estos equipos ya han estado antes':'Este equipo ya ha estado antes');
+ $('#dhis-b').innerHTML=gs.map(g=>{const pe=g.l.filter(pend);return `<p class="res" style="margin:10px 0 2px;color:var(--ink)"><b>${esc(g.n)}</b> · ${esc(g.e)} · ha estado ${veces(g.l.length)}</p>${pe.length?`<p class="res" style="margin:0;color:var(--bad);font-weight:600">Ojo: tiene ${pe.length===1?'otra avería':pe.length+' averías'} sin reparar (${pe.map(x=>'#'+x.num).join(', ')}).</p>`:''}`+histHTML(g.l)}).join('');
+ $('#dhis-ok').onclick=()=>d.close();if(!d.open)d.showModal()}
+function histHint(){const el=$('#f-hist');if(!el)return;const e=$('#f-etq').value.trim(),l=histOf(e,editId?[editId]:[]);if(!l.length){el.hidden=true;el.innerHTML='';return}
+ el.hidden=false;el.innerHTML=`<span><b>Este nº ya ha estado ${veces(l.length)}.</b> Última vez: ${fmt(l[0].fecha)}, ${esc(estTxt(l[0]).toLowerCase())}.</span><button type="button" class="btn" id="f-hist-b">Ver historial</button>`}
+$('#f-etq').addEventListener('input',histHint);
+$('#f-hist').addEventListener('click',e=>{if(e.target.id!=='f-hist-b')return;const et=$('#f-etq').value.trim();showHist([{n:$('#f-equipo').value.trim()||'Equipo',e:et,l:histOf(et,editId?[editId]:[])}])});
 const put=async o=>{DB.put(o);return o.num};
-function resetForm(){editId=null;$('#frm').reset();$('#rep-sec').hidden=true;eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
+function resetForm(){editId=null;$('#frm').reset();if($('#f-hist'))$('#f-hist').hidden=true;$('#rep-sec').hidden=true;eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
 let eqs=[];
 function eqRender(){$('#eq-list').innerHTML=eqs.map((x,i)=>`<li><span>${i+1}. ${esc(x.n)}${x.e?`<br><span class="mut">Etiqueta / Nº serie: ${esc(x.e)}</span>`:''}${x.m?`<br><span class="mut">Motivo: ${esc(x.m)}</span>`:''}</span><button type="button" class="btn" data-q="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></li>`).join('');
  if(!editId)$('#save').textContent=eqs.length>1?`Guardar ${eqs.length} averías`:'Guardar avería'}
@@ -295,7 +311,7 @@ function eqAdd(){const n=$('#f-equipo').value.trim(),e=$('#f-etq').value.trim();
  if(!n&&!e)return true;
  if(!n){toast('Escribe también el nombre del equipo');$('#f-equipo').focus();return false}
  if(eqs.some(x=>x.n.toLowerCase()===n.toLowerCase()&&x.e.toLowerCase()===e.toLowerCase())){toast('Ya está en la lista. Si son varios iguales, pon la etiqueta o el nº de serie de cada uno.',5000);return false}
- eqs.push({n,e,m:$('#f-emo').value.trim()});$('#f-equipo').value='';$('#f-etq').value='';$('#f-emo').value='';eqRender();$('#f-equipo').focus();return true}
+ eqs.push({n,e,m:$('#f-emo').value.trim()});$('#f-equipo').value='';$('#f-etq').value='';$('#f-emo').value='';eqRender();histHint();$('#f-equipo').focus();return true}
 $('#eq-add').onclick=()=>eqAdd();
 $('#f-equipo').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if($('#f-equipo').value.trim())$('#f-etq').focus()}});
 $('#f-etq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();eqAdd()}});
@@ -304,6 +320,7 @@ $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
  if(!eqs.length){toast('Añade al menos un equipo');$('#f-equipo').focus();return}
  const gen=$('#f-motivo').value.trim(),falta=eqs.find(x=>!x.m&&!gen);
  if(falta){toast(`Escribe el motivo de «${falta.n}» o el motivo general`,5000);$('#f-motivo').focus();return}
+ const hist=editId?[]:eqs.filter(x=>x.e).map(x=>({n:x.n,e:x.e,l:histOf(x.e)})).filter(g=>g.l.length);
  const f={fecha:$('#f-fecha').value,persona:$('#f-persona').value.trim(),tel:$('#f-tel').value.trim(),correo:$('#f-correo').value.trim(),sol:$('#f-sol').value.trim(),rep:$('#f-rep').value.trim()};
  let n=Math.max(0,...items.map(i=>i.num||0)),nums=[],upd=false;
  const oldE=editId&&items.find(x=>x.id===editId),grupo=oldE&&oldE.grupo?oldE.grupo:(eqs.length>1?'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6):null),gx=grupo?{grupo}:{};
@@ -311,12 +328,12 @@ $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
   if(k===0&&editId){const old=items.find(x=>x.id===editId);await put({...old,...f,...gx,motivo:eqs[0].m||gen,equipo:eqs[0].n,etiqueta:eqs[0].e});nums.push(old.num);upd=true;
    if(grupo)items.filter(x=>x.grupo===grupo&&x.id!==old.id).forEach(x=>put({...x,fecha:f.fecha,persona:f.persona,tel:f.tel,correo:f.correo}))}
   else{n++;nums.push(await put({...f,...gx,motivo:eqs[k].m||gen,estado:'Pendiente',equipo:eqs[k].n,etiqueta:eqs[k].e,num:n}))}}
- toast(nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();};
+ toast(nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();if(hist.length)showHist(hist);};
 $('#cancel').onclick=resetForm;
 function card(i,g){return `<article class="rec ${isBaja(i)?'baja':done(i)?'ok':''}${g?' gi':''}"><div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${isBaja(i)?'De baja':done(i)?'Reparado':'No reparado'}</span></div>
 <dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}${g?'':`<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>`}${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}${g?'':`<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}`}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${done(i)?(i.recogido?`<dt>Recogido</dt><dd>Sí${i.fechaRecogido?', '+fmt(i.fechaRecogido):''}</dd>`:`<dt>Recogida</dt><dd>Pendiente de recoger</dd>${i.dejado?`<dt>Dejado en</dt><dd>${esc(i.dejado)}</dd>`:''}${g?'':`<dt>Llamada</dt><dd>${i.llamado?'Ya se ha llamado'+(i.fechaLlamada?', '+fmt(i.fechaLlamada):''):'Sin llamar'}</dd>`}`):''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
 <p>${esc(i.motivo)}</p>${i.sol?`<dl class="dl"><dt>Solución</dt><dd>${esc(i.sol)}</dd></dl>`:''}${i.rep?`<dl class="dl"><dt>Repuestos</dt><dd>${esc(i.rep)}</dd></dl>`:''}
-<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?(i.recogido?`<button class="btn" data-a="unrec" data-id="${i.id}">Quitar recogido</button>`:`<button class="btn ye" data-a="rec" data-id="${i.id}">Recogido</button>${g?'':`<button class="btn" data-a="${i.llamado?'unll':'ll'}" data-id="${i.id}">${i.llamado?'Quitar llamada':'Se ha llamado'}</button>`}`)+`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn rd" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
+<div class="acts">${isBaja(i)?`<button class="btn" data-a="alta" data-id="${i.id}">Quitar la baja</button>`:done(i)?(i.recogido?`<button class="btn" data-a="unrec" data-id="${i.id}">Quitar recogido</button>`:`<button class="btn ye" data-a="rec" data-id="${i.id}">Recogido</button>${g?'':`<button class="btn" data-a="${i.llamado?'unll':'ll'}" data-id="${i.id}">${i.llamado?'Quitar llamada':'Se ha llamado'}</button>`}`)+`<button class="btn" data-a="reo" data-id="${i.id}">Reabrir</button>`:`<button class="btn rd" data-a="rep" data-id="${i.id}">Reparado</button>`}<button class="btn" data-a="ed" data-id="${i.id}">Editar</button>${i.etiqueta&&(etMap.get(nEt(i.etiqueta))||0)>1?`<button class="btn" data-a="hist" data-id="${i.id}">Historial (${etMap.get(nEt(i.etiqueta))-1})</button>`:''}${isBaja(i)?'':`<button class="btn" data-a="bj" data-id="${i.id}" aria-expanded="false">Dar de baja</button>`}<button class="btn d" data-a="del" data-id="${i.id}">Borrar</button></div>
 ${isBaja(i)?'':`<div class="bjo" hidden><span>Dar de baja como:</span><button class="btn" data-a="baja" data-t="piezas" data-id="${i.id}">Para piezas</button><button class="btn" data-a="baja" data-t="tirar" data-id="${i.id}">Para tirar</button></div>`}</article>`}
 function gcard(ms){const f=ms[0],all=items.filter(x=>x.grupo===f.grupo);if(all.length<2)return card(f);
  const ready=all.filter(x=>done(x)&&!x.recogido),called=ready.length>0&&ready.every(x=>x.llamado),fl=ready.map(x=>x.fechaLlamada).filter(Boolean).sort().pop();
@@ -354,6 +371,7 @@ $('#t-cal').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest(
 function show(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('nav button.on')?.scrollIntoView({inline:'center',block:'nearest'});if(t==='reg'&&!editId)$('#f-fecha').value=now();scrollTo(0,0)}
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,i=items.find(x=>x.id===id),a=b.dataset.a;
+ if(a==='hist'&&i){showHist([{n:i.equipo,e:i.etiqueta,l:histOf(i.etiqueta,[i.id])}],'Otras veces que ha estado este equipo');return}
  if(a==='gll'){const ready=items.filter(x=>x.grupo===b.dataset.g&&done(x)&&!x.recogido);if(!ready.length)return;const called=ready.every(x=>x.llamado);
   if(called){if(await ask('¿Quitar la marca de llamada de este grupo?'))ready.forEach(x=>{const o={...x,llamado:false};delete o.fechaLlamada;put(o)})}
   else if(await ask(`¿Ya se ha llamado a ${ready[0].persona||'la persona'}?`)){ready.forEach(x=>put({...x,llamado:true,fechaLlamada:now()}));toast('Marcado como llamado')}
@@ -371,7 +389,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='bj'){const pn=b.closest('.rec').querySelector('.bjo');pn.hidden=!pn.hidden;b.setAttribute('aria-expanded',String(!pn.hidden))}
  if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
  if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;await put(o)}
- if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[];eqRender();$('#f-equipo').value=i.equipo;$('#f-etq').value=i.etiqueta||'';
+ if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[];eqRender();$('#f-equipo').value=i.equipo;$('#f-etq').value=i.etiqueta||'';histHint();
   $('#rep-sec').hidden=false;$('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
 const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()};
 const day=()=>now().slice(0,10);
