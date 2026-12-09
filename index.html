@@ -133,6 +133,10 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <label class="w">Solución aplicada<textarea id="f-sol"></textarea></label>
 <label class="w">Repuestos usados<input id="f-rep"></label>
 </div></div>
+<div id="baja-sec"><h3>Dar de baja directamente</h3>
+<label class="bajasel"><input type="checkbox" id="f-baja"> Registrar el equipo ya dado de baja</label>
+<div id="baja-tipo" class="bjo" hidden><span>Dar de baja como:</span><button type="button" class="btn" data-bt="piezas">Para piezas</button><button type="button" class="btn" data-bt="tirar">Para tirar</button></div>
+<p class="res" id="baja-nota" hidden style="margin:8px 0 0">Se guardará directamente en «De baja», listo para elegirlo en el Excel de bajas. El motivo de la avería y quién lo ha traído no hacen falta.</p></div>
 <datalist id="dl-eq"></datalist>
 <button class="btn p big" id="save">Guardar avería</button>
 <button type="button" id="cancel" class="btn big" hidden>Cancelar edición</button>
@@ -304,10 +308,14 @@ function histHint(){const el=$('#f-hist');if(!el)return;const e=$('#f-etq').valu
 $('#f-etq').addEventListener('input',histHint);
 $('#f-hist').addEventListener('click',e=>{if(e.target.id!=='f-hist-b')return;const et=$('#f-etq').value.trim();showHist([{n:$('#f-equipo').value.trim()||'Equipo',e:et,l:histOf(et,editId?[editId]:[])}])});
 const put=async o=>{DB.put(o);return o.num};
-function resetForm(){editId=null;$('#frm').reset();if($('#f-hist'))$('#f-hist').hidden=true;$('#rep-sec').hidden=true;eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
+let bajaTipo='tirar';
+function bajaUI(){const on=$('#f-baja').checked&&!editId;$('#baja-tipo').hidden=!on;$('#baja-nota').hidden=!on;$('#f-persona').required=!on;$$('#baja-tipo [data-bt]').forEach(b=>{const sel=b.dataset.bt===bajaTipo;b.classList.toggle('p',sel);b.setAttribute('aria-pressed',String(sel))});if(!editId)$('#save').textContent=on?(eqs.length>1?`Dar de baja ${eqs.length} equipos`:'Dar de baja el equipo'):(eqs.length>1?`Guardar ${eqs.length} averías`:'Guardar avería')}
+$('#f-baja').addEventListener('change',bajaUI);
+$('#baja-tipo').addEventListener('click',e=>{const b=e.target.closest('[data-bt]');if(b){bajaTipo=b.dataset.bt;bajaUI()}});
+function resetForm(){editId=null;$('#frm').reset();$('#baja-sec').hidden=false;bajaUI();if($('#f-hist'))$('#f-hist').hidden=true;$('#rep-sec').hidden=true;eqs=[];eqRender();$('#f-fecha').value=now();$('#save').textContent='Guardar avería';$('#cancel').hidden=true;$('#ftitle').textContent='Nueva avería'}
 let eqs=[];
 function eqRender(){$('#eq-list').innerHTML=eqs.map((x,i)=>`<li><span>${i+1}. ${esc(x.n)}${x.e?`<br><span class="mut">Etiqueta / Nº serie: ${esc(x.e)}</span>`:''}${x.m?`<br><span class="mut">Motivo: ${esc(x.m)}</span>`:''}</span><button type="button" class="btn" data-q="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></li>`).join('');
- if(!editId)$('#save').textContent=eqs.length>1?`Guardar ${eqs.length} averías`:'Guardar avería'}
+ bajaUI()}
 function eqAdd(){const n=$('#f-equipo').value.trim(),e=$('#f-etq').value.trim();
  if(!n&&!e)return true;
  if(!n){toast('Escribe también el nombre del equipo');$('#f-equipo').focus();return false}
@@ -319,7 +327,7 @@ $('#f-etq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 $('#eq-list').onclick=e=>{const b=e.target.closest('[data-q]');if(b){eqs.splice(+b.dataset.q,1);eqRender()}};
 $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
  if(!eqs.length){toast('Añade al menos un equipo');$('#f-equipo').focus();return}
- const gen=$('#f-motivo').value.trim(),falta=eqs.find(x=>!x.m&&!gen);
+ const bajaDir=$('#f-baja').checked&&!editId,gen=$('#f-motivo').value.trim(),falta=bajaDir?null:eqs.find(x=>!x.m&&!gen);
  if(falta){toast(`Escribe el motivo de «${falta.n}» o el motivo general`,5000);$('#f-motivo').focus();return}
  const hist=editId?[]:eqs.filter(x=>x.e).map(x=>({n:x.n,e:x.e,l:histOf(x.e)})).filter(g=>g.l.length);
  const f={fecha:$('#f-fecha').value,persona:$('#f-persona').value.trim(),tel:$('#f-tel').value.trim(),correo:$('#f-correo').value.trim(),sol:$('#f-sol').value.trim(),rep:$('#f-rep').value.trim()};
@@ -328,8 +336,8 @@ $('#frm').onsubmit=async e=>{e.preventDefault();if(!eqAdd())return;
  for(let k=0;k<eqs.length;k++){
   if(k===0&&editId){const old=items.find(x=>x.id===editId);await put({...old,...f,...gx,motivo:eqs[0].m||gen,equipo:eqs[0].n,etiqueta:eqs[0].e});nums.push(old.num);upd=true;
    if(grupo)items.filter(x=>x.grupo===grupo&&x.id!==old.id).forEach(x=>put({...x,fecha:f.fecha,persona:f.persona,tel:f.tel,correo:f.correo}))}
-  else{n++;nums.push(await put({...f,...gx,motivo:eqs[k].m||gen,estado:'Pendiente',equipo:eqs[k].n,etiqueta:eqs[k].e,num:n}))}}
- toast(nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();if(hist.length)showHist(hist);};
+  else{n++;nums.push(await put({...f,...gx,motivo:eqs[k].m||gen,estado:bajaDir?'Baja':'Pendiente',...(bajaDir?{baja:bajaTipo,fechaBaja:now()}:{}),equipo:eqs[k].n,etiqueta:eqs[k].e,num:n}))}}
+ toast(bajaDir?(nums.length===1?`Equipo #${nums[0]} registrado y dado de baja (${BAJA[bajaTipo].toLowerCase()})`:`${nums.length} equipos registrados y dados de baja (${BAJA[bajaTipo].toLowerCase()})`):nums.length===1?(upd?`Avería #${nums[0]} actualizada`:`Avería #${nums[0]} registrada`):`${nums.length} averías guardadas (${nums.map(x=>'#'+x).join(', ')})`);resetForm();if(hist.length)showHist(hist);};
 $('#cancel').onclick=resetForm;
 function card(i,g,sel){return `<article class="rec ${isBaja(i)?'baja':done(i)?'ok':''}${g?' gi':''}${sel?' sel':''}">${sel===undefined?'':`<label class="bajasel"><input type="checkbox" data-bsel="${i.id}"${sel?' checked':''}> Incluir en el Excel de bajas</label>`}<div class="rh"><span class="num">#${i.num}</span><b>${esc(i.equipo)}</b><span class="badge">${isBaja(i)?'De baja':done(i)?'Reparado':'No reparado'}</span></div>
 <dl class="dl">${i.etiqueta?`<dt>Etiqueta / Nº serie</dt><dd>${esc(i.etiqueta)}</dd>`:''}${g?'':`<dt>Entrada</dt><dd>${fmt(i.fecha)}</dd>`}${pend(i)?`<dt>Sin reparar</dt><dd>${wait(i)}</dd>`:''}${g?'':`<dt>Lo trae</dt><dd>${esc(i.persona)||'Sin indicar'}</dd>${i.tel?`<dt>Teléfono</dt><dd><a href="tel:${esc(i.tel.replace(/[^\d+]/g,''))}">${esc(i.tel)}</a></dd>`:''}${i.correo?`<dt>Correo</dt><dd><a href="mailto:${esc(i.correo)}">${esc(i.correo)}</a></dd>`:''}`}${done(i)&&i.fechaRep?`<dt>Reparado</dt><dd>${fmt(i.fechaRep)}</dd>`:''}${done(i)?(i.recogido?`<dt>Recogido</dt><dd>Sí${i.fechaRecogido?', '+fmt(i.fechaRecogido):''}</dd>`:`<dt>Recogida</dt><dd>Pendiente de recoger</dd>${i.dejado?`<dt>Dejado en</dt><dd>${esc(i.dejado)}</dd>`:''}${g?'':`<dt>Llamada</dt><dd>${i.llamado?'Ya se ha llamado'+(i.fechaLlamada?', '+fmt(i.fechaLlamada):''):'Sin llamar'}</dd>`}`):''}${isBaja(i)?`<dt>Baja</dt><dd>${BAJA[i.baja]||'Sin indicar'}</dd>${i.fechaBaja?`<dt>Fecha de baja</dt><dd>${fmt(i.fechaBaja)}</dd>`:''}`:''}</dl>
@@ -1019,7 +1027,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
  if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;await put(o)}
  if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[];eqRender();$('#f-equipo').value=i.equipo;$('#f-etq').value=i.etiqueta||'';histHint();
-  $('#rep-sec').hidden=false;$('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
+  $('#rep-sec').hidden=false;$('#baja-sec').hidden=true;$('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
 const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()};
 const day=()=>now().slice(0,10);
 $('#x-csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
