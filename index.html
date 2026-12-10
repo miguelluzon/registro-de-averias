@@ -232,7 +232,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <p class="sub">Crea las estanterías de la sala (por ejemplo Estantería 1, Estantería 2…) y luego pon cada equipo en la suya. Los equipos se muestran agrupados por estantería.</p>
 <form id="estf" class="eqadd"><input id="est-n" required autocomplete="off" placeholder="Nombre de la estantería (ej.: Estantería 1)" aria-label="Nombre de la estantería"><button class="btn p">Crear estantería</button></form>
 <div id="est-list"></div></details>
-<div class="bar2"><input id="v-q2" type="search" placeholder="Buscar en esta sala…"></div>
+<div class="bar2"><input id="v-q2" type="search" placeholder="Buscar en esta sala…"><select id="v-estf" aria-label="Filtrar por estantería"><option value="">Todas las estanterías</option></select></div>
 <div id="vlist"></div></div>
 <datalist id="dl-inv"></datalist><datalist id="dl-est"></datalist></section>
 <section id="t-inf" class="tab">
@@ -1102,7 +1102,7 @@ const ensureEsts=(id,names)=>{const s=salas.find(y=>y.id===id);if(!s)return;cons
 const fillEstDl=id=>{$('#dl-est').innerHTML=salaEsts(id).map(n=>`<option value="${esc(n)}">`).join('')};
 function onSalas(a){salas=a.sort((x,y)=>ncmp(x.n,y.n));invView()}
 function onInv(a){inv=a;invView()}
-const vcard=(x,showSala)=>{const otras=salas.filter(s=>s.id!==x.sala),ests=salaEsts(x.sala);return `<article class="rec inv"><div class="rh"><b>${esc(x.n)}</b></div><dl class="dl">${showSala?`<dt>Sala</dt><dd>${esc(sName(x.sala))}</dd>`:''}${x.est?`<dt>Estantería</dt><dd>${esc(x.est)}</dd>`:''}${x.e?`<dt>Etiqueta / Nº serie</dt><dd>${esc(x.e)}</dd>`:''}${x.d?`<dt>Dónde está</dt><dd>${esc(x.d)}</dd>`:''}</dl>${x.nt?`<p style="white-space:pre-wrap">${esc(x.nt)}</p>`:''}
+const vcard=(x,showSala)=>{const otras=salas.filter(s=>s.id!==x.sala),ests=salaEsts(x.sala);return `<article class="rec inv"><div class="rh"><b>${esc(x.n)}</b></div><dl class="dl">${showSala?`<dt>Sala</dt><dd>${esc(sName(x.sala))}</dd>`:''}${showSala||x.est?`<dt>Estantería</dt><dd>${esc(x.est||'Sin estantería')}</dd>`:''}${x.e?`<dt>Etiqueta / Nº serie</dt><dd>${esc(x.e)}</dd>`:''}${x.d?`<dt>Dónde está</dt><dd>${esc(x.d)}</dd>`:''}</dl>${x.nt?`<p style="white-space:pre-wrap">${esc(x.nt)}</p>`:''}
 <div class="acts"><button class="btn" data-va="ed" data-id="${esc(x.id)}">Editar</button><button class="btn" data-va="est" data-id="${esc(x.id)}" aria-expanded="false">Estantería</button>${otras.length?`<button class="btn" data-va="mv" data-id="${esc(x.id)}" aria-expanded="false">Mover de sala</button>`:''}<button class="btn d" data-va="del" data-id="${esc(x.id)}">Borrar</button></div>
 <div class="bjo est-pn" hidden><span>Poner en:</span><select class="v-est-to" aria-label="Estantería"><option value="">Sin estantería</option>${ests.map(n=>`<option value="${esc(n)}"${x.est&&n.toLowerCase()===String(x.est).toLowerCase()?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn p" data-va="estok" data-id="${esc(x.id)}">Guardar</button>${ests.length?'':'<span>Esta sala aún no tiene estanterías: créalas en «Estanterías de esta sala».</span>'}</div>
 ${otras.length?`<div class="bjo mv-pn" hidden><span>Mover a:</span><select class="v-to" aria-label="Sala de destino">${otras.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('')}</select><button class="btn p" data-va="mvok" data-id="${esc(x.id)}">Mover</button></div>`:''}</article>`};
@@ -1115,18 +1115,21 @@ function invView(){if(curSala&&!salas.some(s=>s.id===curSala)){curSala=null;vres
   $('#vres').innerHTML='';$('#rgrid').hidden=false;
   $('#rgrid').innerHTML=salas.map(s=>{const c=inv.filter(x=>x.sala===s.id).length;return `<button class="al" data-sl="${esc(s.id)}"><span class="ph">${esc(s.n)}</span><span class="c">${c} ${c===1?'equipo':'equipos'}</span></button>`}).join('')||'<div class="card sub" style="grid-column:1/-1">Todavía no hay salas. Crea la primera arriba.</div>';return}
  $('#r-title').textContent=sName(curSala);
- const q=$('#v-q2').value.toLowerCase().trim(),all=inv.filter(x=>x.sala===curSala),l=all.filter(x=>vmatch(x,q)).sort(vsort),ests=salaEsts(curSala);
+ const q=$('#v-q2').value.toLowerCase().trim(),all=inv.filter(x=>x.sala===curSala),ests=salaEsts(curSala),efEl=$('#v-estf'),efPrev=efEl.value;
+ efEl.innerHTML='<option value="">Todas las estanterías</option>'+ests.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__sin">Sin estantería</option>';
+ efEl.value=[...efEl.options].some(o=>o.value===efPrev)?efPrev:'';
+ const ef=efEl.value,filtrando=!!(q||ef),l=all.filter(x=>vmatch(x,q)&&(!ef||(ef==='__sin'?!x.est:(x.est&&String(x.est).toLowerCase()===ef.toLowerCase())))).sort(vsort);
  $('#est-list').innerHTML=ests.length?ests.map(n=>{const c=all.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase()).length;
   return `<div class="est-row"><b>${esc(n)}</b><span class="c">${c} ${c===1?'equipo':'equipos'}</span><button class="btn" data-est-ren="${esc(n)}">Renombrar</button><button class="btn d" data-est-del="${esc(n)}">Borrar</button></div>`}).join('')
   :'<p class="sub" style="margin:8px 0 0">Todavía no hay estanterías en esta sala.</p>';
  let cuerpo='';
- if(!l.length&&!(ests.length&&!q))cuerpo=`<div class="card sub">${q?'No hay equipos que coincidan.':'Esta sala está vacía. Añade equipos arriba.'}</div>`;
+ if(!l.length&&!(ests.length&&!filtrando)&&!(ef&&ef!=='__sin'&&!q))cuerpo=`<div class="card sub">${filtrando?'No hay equipos que coincidan.':'Esta sala está vacía. Añade equipos arriba.'}</div>`;
  else if(!ests.length)cuerpo=l.map(x=>vcard(x)).join('');
  else{const grp=(n,items,borrable)=>`<h3 class="est-h">${esc(n)}<span>${items.length} ${items.length===1?'equipo':'equipos'}</span>${borrable?`<button class="btn d" data-est-del="${esc(n)}">Borrar estantería</button>`:''}</h3>`+(items.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta estantería.</div>');
-  cuerpo=ests.map(n=>{const items=l.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase());return(q&&!items.length)?'':grp(n,items,true)}).join('');
-  const sin=l.filter(x=>!x.est);if(sin.length)cuerpo+=grp('Sin estantería',sin,false);
-  if(q&&!l.length)cuerpo='<div class="card sub">No hay equipos que coincidan.</div>'}
- $('#vlist').innerHTML=(all.length?`<p class="res">${q?l.length+' de '+all.length:all.length} ${all.length===1?'equipo':'equipos'}</p>`:'')+cuerpo}
+  cuerpo=ests.filter(n=>!ef||n.toLowerCase()===ef.toLowerCase()).map(n=>{const items=l.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase());return(filtrando&&!items.length&&!(ef&&!q))?'':grp(n,items,true)}).join('');
+  const sin=l.filter(x=>!x.est);if(sin.length&&(!ef||ef==='__sin'))cuerpo+=grp('Sin estantería',sin,false);
+  if(filtrando&&!l.length&&!(ef&&ef!=='__sin'&&!q))cuerpo='<div class="card sub">No hay equipos que coincidan.</div>'}
+ $('#vlist').innerHTML=(all.length?`<p class="res">${filtrando?l.length+' de '+all.length:all.length} ${all.length===1?'equipo':'equipos'}${ef?' · '+(ef==='__sin'?'Sin estantería':esc(ef)):''}</p>`:'')+cuerpo}
 function vreset(){vedit=null;$('#vf').reset();$('#v-sala').innerHTML=salas.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('');if(curSala)$('#v-sala').value=curSala;fillEstDl($('#v-sala').value||curSala);$('#vsave').textContent='Guardar equipo';$('#vcancel').hidden=true;$('#vsum').textContent='Añadir equipo'}
 $('#rf').onsubmit=e=>{e.preventDefault();const n=$('#r-n').value.trim();if(!n)return;
  if(salas.some(s=>(s.n||'').toLowerCase()===n.toLowerCase())){toast('Ya hay una sala con ese nombre');return}
@@ -1162,9 +1165,9 @@ $('#v-impb').onclick=async()=>{if(!curSala)return;const {r,ex}=impInfo(),nuevos=
 $('#estf').onsubmit=e=>{e.preventDefault();const n=$('#est-n').value.trim();if(!n||!curSala)return;
  if(salaEsts(curSala).some(x=>x.toLowerCase()===n.toLowerCase())){toast('Ya hay una estantería con ese nombre en esta sala');return}
  ensureEsts(curSala,[n]);toast('Estantería creada');$('#estf').reset()};
-$('#v-q').oninput=invView;$('#v-q2').oninput=invView;
+$('#v-q').oninput=invView;$('#v-q2').oninput=invView;$('#v-estf').onchange=invView;
 $('#t-inv').addEventListener('click',async e=>{
- const sl=e.target.closest('[data-sl]');if(sl){curSala=sl.dataset.sl;$('#v-q2').value='';vreset();invView();scrollTo(0,0);return}
+ const sl=e.target.closest('[data-sl]');if(sl){curSala=sl.dataset.sl;$('#v-q2').value='';$('#v-estf').value='';vreset();invView();scrollTo(0,0);return}
  const er=e.target.closest('[data-est-ren]'),ed2=e.target.closest('[data-est-del]');
  if((er||ed2)&&curSala){const s=salas.find(y=>y.id===curSala),vieja=(er||ed2).dataset.estRen||(er||ed2).dataset.estDel,
   items=inv.filter(x=>x.sala===curSala&&x.est&&String(x.est).toLowerCase()===vieja.toLowerCase());
@@ -1182,7 +1185,7 @@ $('#t-inv').addEventListener('click',async e=>{
  if(a==='estok'){const v=b.closest('.est-pn').querySelector('.v-est-to').value;VDB.put({...x,est:v});toast(v?`«${x.n}» puesto en ${v}`:`«${x.n}» queda sin estantería`)}
  if(a==='mvok'){const to=b.closest('.mv-pn').querySelector('.v-to').value;if(to){const est=x.est?salaEsts(to).find(n=>n.toLowerCase()===String(x.est).toLowerCase())||'':'';VDB.put({...x,sala:to,est});toast(`«${x.n}» movido a ${sName(to)}${x.est&&!est?' (queda sin estantería)':''}`)}}
  if(a==='del'&&await ask(`¿Borrar «${x.n}»${x.e?' ('+x.e+')':''} del inventario? Se borrará para todo el equipo.`)){VDB.del(x.id);toast('Equipo borrado')}
- if(a==='ed'){if(curSala!==x.sala){curSala=x.sala;$('#v-q2').value='';invView()}vreset();vedit=x.id;
+ if(a==='ed'){if(curSala!==x.sala){curSala=x.sala;$('#v-q2').value='';$('#v-estf').value='';invView()}vreset();vedit=x.id;
   $('#v-n').value=x.n||'';$('#v-e').value=x.e||'';$('#v-est').value=x.est||'';$('#v-d').value=x.d||'';$('#v-nt').value=x.nt||'';$('#v-sala').value=x.sala;
   $('#vsum').textContent='Editando equipo';$('#vsave').textContent='Guardar cambios';$('#vcancel').hidden=false;$('#vdet').open=true;$('#vdet').scrollIntoView({block:'start'})}});
 $('#x-icsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
