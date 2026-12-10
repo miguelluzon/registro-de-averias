@@ -86,6 +86,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .al .c{margin-top:6px}.rec.inv{border-left-color:var(--pri)}.bjo select{display:inline-block;width:auto;min-width:140px;margin:0}
 .est-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 8px;font-size:1.02rem}.est-h span{color:var(--mut);font-size:.82rem;font-weight:400}.est-h .btn{margin-left:auto}
 .balda-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 6px 14px;font-size:.95rem}.balda-h span{color:var(--mut);font-size:.8rem;font-weight:400}.balda-h .btn{margin-left:auto}.balda-h .btn+.btn{margin-left:0}
+.inv-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;flex-basis:100%;margin:8px 0;padding:10px 12px;background:var(--bg);border:1px dashed var(--ln);border-radius:6px}.inv-form label{flex:1;min-width:180px;font-size:.85rem;color:var(--mut)}.inv-form input{margin:4px 0 0}
 .est-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ln)}.est-row b{flex:1;min-width:120px;overflow-wrap:anywhere}.est-row .c{color:var(--mut);font-size:.82rem}
 .cd{position:sticky;top:var(--navh,0px);z-index:4;background:var(--sf);border-bottom:1px solid var(--ln);padding:6px 16px;display:flex;flex-direction:column;gap:6px}.cd[hidden]{display:none}
 .cdi{max-width:868px;width:100%;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-left:5px solid var(--pri);border-radius:8px;padding:7px 12px;cursor:pointer}
@@ -1093,7 +1094,7 @@ $('#x-pcsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replac
  const r=[...loans].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(l=>[l.obj,l.per,l.tel,l.correo,l.fecha.replace('T',' '),isDev(l)?'Devuelto':'Prestado',(l.fechaDev||'').replace('T',' '),l.nota].map(q).join(';'));
  dl(`prestamos-${day()}.csv`,'\ufeff'+[H.map(q).join(';'),...r].join('\r\n'),'text/csv')};
 /* ===== Inventario (salas) ===== */
-let salas=[],inv=[],curSala=null,vedit=null;
+let salas=[],inv=[],curSala=null,vedit=null,invForm=null;
 const ncmp=(a,b)=>String(a||'').localeCompare(String(b||''),'es',{numeric:true,sensitivity:'base'});
 const sName=id=>(salas.find(s=>s.id===id)||{}).n||'(sala borrada)';
 const vsort=(a,b)=>ncmp(a.n,b.n)||ncmp(a.e,b.e);
@@ -1108,6 +1109,10 @@ const salaBaldas=(id,est)=>{est=String(est||'').trim();if(!est)return[];const m=
 const canonBalda=(id,est,n)=>{n=String(n||'').trim();return n&&est?(salaBaldas(id,est).find(e=>e.toLowerCase()===n.toLowerCase())||n):''};
 const ensureBaldas=(id,est,names)=>{const s=salas.find(y=>y.id===id);if(!s||!est)return;const bm={...baldaMap(id)},k=estKey(id,est),cur=Array.isArray(bm[k])?bm[k]:[],add=names.filter(n=>n&&!cur.some(e=>String(e).toLowerCase()===n.toLowerCase()));if(add.length){bm[k]=[...cur,...add];SDB.put({...s,baldas:bm})}};
 const fillBaldaDl=(id,est)=>{$('#dl-balda').innerHTML=salaBaldas(id,est).map(n=>`<option value="${esc(n)}">`).join('')};
+const invFormHtml=(kind,est,vieja,where)=>{if(!invForm||invForm.kind!==kind||invForm.est!==est||(invForm.vieja||'')!==(vieja||'')||invForm.where!==where)return'';
+ const lbl=kind==='balda-add'?`Nombre de la nueva balda en «${est}»`:kind==='est-ren'?'Nuevo nombre de la estantería':'Nuevo nombre de la balda';
+ return `<form class="inv-form" data-inv-form="${kind}"><label>${esc(lbl)}<input name="n" required autocomplete="off" value="${esc(invForm.val)}" placeholder="${kind==='balda-add'?'Ej.: Balda 1':''}" aria-label="${esc(lbl)}"></label><button class="btn p">Guardar</button><button type="button" class="btn" data-inv-cancel>Cancelar</button></form>`};
+const openInvForm=(kind,est,vieja,where)=>{invForm={kind,est,vieja:vieja||'',val:vieja||'',where};invView();const i=document.querySelector('[data-inv-form] input');if(i){i.focus();i.select()}};
 function onSalas(a){salas=a.sort((x,y)=>ncmp(x.n,y.n));invView()}
 function onInv(a){inv=a;invView()}
 const vcard=(x,showSala)=>{const otras=salas.filter(s=>s.id!==x.sala),ests=salaEsts(x.sala);return `<article class="rec inv"><div class="rh"><b>${esc(x.n)}</b></div><dl class="dl">${showSala?`<dt>Sala</dt><dd>${esc(sName(x.sala))}</dd>`:''}${showSala||x.est?`<dt>Estantería</dt><dd>${esc(x.est||'Sin estantería')}</dd>`:''}${showSala||x.balda?`<dt>Balda</dt><dd>${esc(x.balda||'Sin balda')}</dd>`:''}${x.e?`<dt>Etiqueta / Nº serie</dt><dd>${esc(x.e)}</dd>`:''}${x.d?`<dt>Dónde está</dt><dd>${esc(x.d)}</dd>`:''}</dl>${x.nt?`<p style="white-space:pre-wrap">${esc(x.nt)}</p>`:''}
@@ -1133,20 +1138,20 @@ function invView(){if(curSala&&!salas.some(s=>s.id===curSala)){curSala=null;vres
  const bf=bfEl.value,filtrando=!!(q||ef||bf);
  const l=all.filter(x=>vmatch(x,q)&&(!ef||(ef==='__sin'?!x.est:(x.est&&String(x.est).toLowerCase()===ef.toLowerCase())))&&(!bf||(bf==='__sin'?!x.balda:(x.balda&&String(x.balda).toLowerCase()===bf.toLowerCase())))).sort(vsort);
  $('#est-list').innerHTML=ests.length?ests.map(n=>{const c=all.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase()).length,nb=salaBaldas(curSala,n).length;
-  return `<div class="est-row"><b>${esc(n)}</b><span class="c">${c} ${c===1?'equipo':'equipos'}${nb?` · ${nb} ${nb===1?'balda':'baldas'}`:''}</span><button class="btn" data-balda-add="${esc(n)}">+ Balda</button><button class="btn" data-est-ren="${esc(n)}">Renombrar</button><button class="btn d" data-est-del="${esc(n)}">Borrar</button></div>`}).join('')
+  return `<div class="est-row"><b>${esc(n)}</b><span class="c">${c} ${c===1?'equipo':'equipos'}${nb?` · ${nb} ${nb===1?'balda':'baldas'}`:''}</span><button class="btn" data-balda-add="${esc(n)}" data-where="list">+ Balda</button><button class="btn" data-est-ren="${esc(n)}">Renombrar</button><button class="btn d" data-est-del="${esc(n)}">Borrar</button>${invFormHtml('balda-add',n,'','list')}${invFormHtml('est-ren',n,n,'list')}</div>`}).join('')
   :'<p class="sub" style="margin:8px 0 0">Todavía no hay estanterías en esta sala.</p>';
  const subGrp=(est,items)=>{const baldas=salaBaldas(curSala,est).filter(n=>!bf||n.toLowerCase()===bf.toLowerCase());
   if(!baldas.length&&!items.some(x=>x.balda))return items.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta estantería.</div>';
   let h=baldas.map(n=>{const bi=items.filter(x=>x.balda&&String(x.balda).toLowerCase()===n.toLowerCase());
    if(filtrando&&!bi.length&&!(ef&&bf&&!q))return'';
-   return `<h4 class="balda-h">${esc(n)}<span>${bi.length} ${bi.length===1?'equipo':'equipos'}</span><button class="btn" data-balda-ren="${esc(n)}" data-est="${esc(est)}">Renombrar balda</button><button class="btn d" data-balda-del="${esc(n)}" data-est="${esc(est)}">Borrar balda</button></h4>`+(bi.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta balda.</div>')}).join('');
+   return `<h4 class="balda-h">${esc(n)}<span>${bi.length} ${bi.length===1?'equipo':'equipos'}</span><button class="btn" data-balda-ren="${esc(n)}" data-est="${esc(est)}">Renombrar balda</button><button class="btn d" data-balda-del="${esc(n)}" data-est="${esc(est)}">Borrar balda</button></h4>${invFormHtml('balda-ren',est,n,'balda')}`+(bi.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta balda.</div>')}).join('');
   const sinB=items.filter(x=>!x.balda);
   if(sinB.length&&(!bf||bf==='__sin'))h+=`<h4 class="balda-h">Sin balda<span>${sinB.length} ${sinB.length===1?'equipo':'equipos'}</span></h4>`+sinB.map(x=>vcard(x)).join('');
   return h||'<div class="card sub">Sin equipos en esta estantería.</div>'};
  let cuerpo='';
  if(!l.length&&!(ests.length&&!filtrando)&&!(ef&&ef!=='__sin'&&!q&&!bf))cuerpo=`<div class="card sub">${filtrando?'No hay equipos que coincidan.':'Esta sala está vacía. Añade equipos arriba.'}</div>`;
  else if(!ests.length)cuerpo=l.map(x=>vcard(x)).join('');
- else{const grp=(n,items,borrable)=>`<h3 class="est-h">${esc(n)}<span>${items.length} ${items.length===1?'equipo':'equipos'}</span>${borrable?`<button class="btn" data-balda-add="${esc(n)}">+ Balda</button><button class="btn d" data-est-del="${esc(n)}">Borrar estantería</button>`:''}</h3>`+(borrable?subGrp(n,items):(items.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta estantería.</div>'));
+ else{const grp=(n,items,borrable)=>`<h3 class="est-h">${esc(n)}<span>${items.length} ${items.length===1?'equipo':'equipos'}</span>${borrable?`<button class="btn" data-balda-add="${esc(n)}" data-where="grp">+ Balda</button><button class="btn d" data-est-del="${esc(n)}">Borrar estantería</button>`:''}</h3>`+(borrable?invFormHtml('balda-add',n,'','grp')+subGrp(n,items):(items.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta estantería.</div>'));
   cuerpo=ests.filter(n=>!ef||n.toLowerCase()===ef.toLowerCase()).map(n=>{const items=l.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase());return(filtrando&&!items.length&&!(ef&&!q&&!bf))?'':grp(n,items,true)}).join('');
   const sin=l.filter(x=>!x.est);if(sin.length&&(!ef||ef==='__sin'))cuerpo+=grp('Sin estantería',sin,false);
   if(filtrando&&!l.length&&!(ef&&ef!=='__sin'&&!q&&!bf))cuerpo='<div class="card sub">No hay equipos que coincidan.</div>'}
@@ -1155,7 +1160,7 @@ function vreset(){vedit=null;$('#vf').reset();$('#v-sala').innerHTML=salas.map(s
 $('#rf').onsubmit=e=>{e.preventDefault();const n=$('#r-n').value.trim();if(!n)return;
  if(salas.some(s=>(s.n||'').toLowerCase()===n.toLowerCase())){toast('Ya hay una sala con ese nombre');return}
  SDB.put({n});toast('Sala creada');$('#rf').reset()};
-$('#r-back').onclick=()=>{curSala=null;vreset();$('#vdet').open=false;invView();scrollTo(0,0)};
+$('#r-back').onclick=()=>{curSala=null;invForm=null;vreset();$('#vdet').open=false;invView();scrollTo(0,0)};
 $('#r-ren').onclick=()=>{const s=salas.find(x=>x.id===curSala);if(!s)return;const v=(prompt('Nuevo nombre de la sala',s.n)||'').trim();if(!v||v===s.n)return;
  if(salas.some(x=>x.id!==s.id&&(x.n||'').toLowerCase()===v.toLowerCase())){toast('Ya hay una sala con ese nombre');return}SDB.put({...s,n:v});toast('Sala renombrada')};
 $('#r-del').onclick=async()=>{const s=salas.find(x=>x.id===curSala);if(!s)return;const l=inv.filter(x=>x.sala===s.id);
@@ -1191,15 +1196,12 @@ $('#estf').onsubmit=e=>{e.preventDefault();const n=$('#est-n').value.trim();if(!
  ensureEsts(curSala,[n]);toast('Estantería creada');$('#estf').reset()};
 $('#v-q').oninput=invView;$('#v-q2').oninput=invView;$('#v-estf').onchange=invView;$('#v-baldaf').onchange=invView;
 $('#t-inv').addEventListener('click',async e=>{
- const sl=e.target.closest('[data-sl]');if(sl){curSala=sl.dataset.sl;$('#v-q2').value='';$('#v-estf').value='';$('#v-baldaf').value='';vreset();invView();scrollTo(0,0);return}
+ const sl=e.target.closest('[data-sl]');if(sl){curSala=sl.dataset.sl;invForm=null;$('#v-q2').value='';$('#v-estf').value='';$('#v-baldaf').value='';vreset();invView();scrollTo(0,0);return}
+ if(e.target.closest('[data-inv-cancel]')){invForm=null;invView();return}
  const er=e.target.closest('[data-est-ren]'),ed2=e.target.closest('[data-est-del]');
  if((er||ed2)&&curSala){const s=salas.find(y=>y.id===curSala),vieja=(er||ed2).dataset.estRen||(er||ed2).dataset.estDel,
   items=inv.filter(x=>x.sala===curSala&&x.est&&String(x.est).toLowerCase()===vieja.toLowerCase());
-  if(er){const v=(prompt('Nuevo nombre de la estantería',vieja)||'').trim();if(!v||v===vieja)return;
-   if(salaEsts(curSala).some(x=>x.toLowerCase()===v.toLowerCase()&&x.toLowerCase()!==vieja.toLowerCase())){toast('Ya hay una estantería con ese nombre en esta sala');return}
-   const cur=Array.isArray(s.ests)?s.ests:[],bm={...baldaMap(curSala)},bk=Object.keys(bm).find(e=>e.toLowerCase()===vieja.toLowerCase());if(bk){bm[v]=bm[bk];if(bk!==v)delete bm[bk]}
-   SDB.put({...s,ests:cur.some(x=>String(x).toLowerCase()===vieja.toLowerCase())?cur.map(x=>String(x).toLowerCase()===vieja.toLowerCase()?v:x):[...cur,v],baldas:bm});
-   items.forEach(x=>VDB.put({...x,est:v}));toast('Estantería renombrada')}
+  if(er){openInvForm('est-ren',vieja,vieja,'list')}
   else if(await ask(items.length?`¿Borrar la estantería «${vieja}»? Sus ${items.length} ${items.length===1?'equipo quedará':'equipos quedarán'} «Sin estantería» (no se borran).`:`¿Borrar la estantería «${vieja}»?`)){
    const cur=Array.isArray(s.ests)?s.ests:[],bm={...baldaMap(curSala)};Object.keys(bm).filter(e=>e.toLowerCase()===vieja.toLowerCase()).forEach(e=>delete bm[e]);
    SDB.put({...s,ests:cur.filter(x=>String(x).toLowerCase()!==vieja.toLowerCase()),baldas:bm});
@@ -1207,15 +1209,10 @@ $('#t-inv').addEventListener('click',async e=>{
   return}
  const ba=e.target.closest('[data-balda-add]'),br=e.target.closest('[data-balda-ren]'),bd=e.target.closest('[data-balda-del]');
  if((ba||br||bd)&&curSala){const s=salas.find(y=>y.id===curSala),est=(ba||br||bd).dataset.baldaAdd||(br||bd).dataset.est;
-  if(ba){const v=(prompt(`Nombre de la nueva balda en «${est}»`,'')||'').trim();if(!v)return;
-   if(salaBaldas(curSala,est).some(x=>x.toLowerCase()===v.toLowerCase())){toast('Ya hay una balda con ese nombre en esta estantería');return}
-   ensureBaldas(curSala,est,[v]);toast('Balda creada')}
+  if(ba){openInvForm('balda-add',est,'',ba.dataset.where||'grp')}
   else{const vieja=(br||bd).dataset.baldaRen||(br||bd).dataset.baldaDel,
    items=inv.filter(x=>x.sala===curSala&&x.est&&String(x.est).toLowerCase()===est.toLowerCase()&&x.balda&&String(x.balda).toLowerCase()===vieja.toLowerCase());
-   if(br){const v=(prompt('Nuevo nombre de la balda',vieja)||'').trim();if(!v||v===vieja)return;
-    if(salaBaldas(curSala,est).some(x=>x.toLowerCase()===v.toLowerCase()&&x.toLowerCase()!==vieja.toLowerCase())){toast('Ya hay una balda con ese nombre en esta estantería');return}
-    const bm={...baldaMap(curSala)},k=estKey(curSala,est),cur=Array.isArray(bm[k])?bm[k]:[];bm[k]=cur.some(x=>String(x).toLowerCase()===vieja.toLowerCase())?cur.map(x=>String(x).toLowerCase()===vieja.toLowerCase()?v:x):[...cur,v];
-    SDB.put({...s,baldas:bm});items.forEach(x=>VDB.put({...x,balda:v}));toast('Balda renombrada')}
+   if(br){openInvForm('balda-ren',est,vieja,'balda')}
    else if(await ask(items.length?`¿Borrar la balda «${vieja}» de «${est}»? Sus ${items.length} ${items.length===1?'equipo quedará':'equipos quedarán'} «Sin balda» (no se borran).`:`¿Borrar la balda «${vieja}» de «${est}»?`)){
     const bm={...baldaMap(curSala)},k=estKey(curSala,est);bm[k]=(Array.isArray(bm[k])?bm[k]:[]).filter(x=>String(x).toLowerCase()!==vieja.toLowerCase());
     SDB.put({...s,baldas:bm});items.forEach(x=>VDB.put({...x,balda:''}));toast('Balda borrada')}}
@@ -1231,6 +1228,21 @@ $('#t-inv').addEventListener('click',async e=>{
   $('#vsum').textContent='Editando equipo';$('#vsave').textContent='Guardar cambios';$('#vcancel').hidden=false;$('#vdet').open=true;$('#vdet').scrollIntoView({block:'start'})}});
 $('#t-inv').addEventListener('change',e=>{const sel=e.target.closest('.v-est-to');if(!sel)return;const pn=sel.closest('.est-pn'),x=inv.find(y=>y.id===pn.dataset.id);if(!x)return;
  const bs=pn.querySelector('.v-balda-to');bs.innerHTML='<option value="">Sin balda</option>'+salaBaldas(x.sala,sel.value).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')});
+$('#t-inv').addEventListener('input',e=>{if(invForm&&e.target.closest('[data-inv-form]'))invForm.val=e.target.value});
+$('#t-inv').addEventListener('submit',e=>{const f=e.target.closest('[data-inv-form]');if(!f||!invForm||!curSala)return;e.preventDefault();
+ const v=f.querySelector('input[name=n]').value.trim(),{kind,est,vieja}=invForm,s=salas.find(y=>y.id===curSala);if(!v||!s)return;
+ if(kind==='balda-add'){if(salaBaldas(curSala,est).some(x=>x.toLowerCase()===v.toLowerCase())){toast('Ya hay una balda con ese nombre en esta estantería');return}
+  invForm=null;ensureBaldas(curSala,est,[v]);toast('Balda creada');invView();return}
+ if(v===vieja){invForm=null;invView();return}
+ if(kind==='est-ren'){if(salaEsts(curSala).some(x=>x.toLowerCase()===v.toLowerCase()&&x.toLowerCase()!==vieja.toLowerCase())){toast('Ya hay una estantería con ese nombre en esta sala');return}
+  const items=inv.filter(x=>x.sala===curSala&&x.est&&String(x.est).toLowerCase()===vieja.toLowerCase()),
+  cur=Array.isArray(s.ests)?s.ests:[],bm={...baldaMap(curSala)},bk=Object.keys(bm).find(e=>e.toLowerCase()===vieja.toLowerCase());if(bk){bm[v]=bm[bk];if(bk!==v)delete bm[bk]}
+  invForm=null;SDB.put({...s,ests:cur.some(x=>String(x).toLowerCase()===vieja.toLowerCase())?cur.map(x=>String(x).toLowerCase()===vieja.toLowerCase()?v:x):[...cur,v],baldas:bm});
+  items.forEach(x=>VDB.put({...x,est:v}));toast('Estantería renombrada');invView();return}
+ if(kind==='balda-ren'){if(salaBaldas(curSala,est).some(x=>x.toLowerCase()===v.toLowerCase()&&x.toLowerCase()!==vieja.toLowerCase())){toast('Ya hay una balda con ese nombre en esta estantería');return}
+  const items=inv.filter(x=>x.sala===curSala&&x.est&&String(x.est).toLowerCase()===est.toLowerCase()&&x.balda&&String(x.balda).toLowerCase()===vieja.toLowerCase()),
+  bm={...baldaMap(curSala)},k=estKey(curSala,est),cur=Array.isArray(bm[k])?bm[k]:[];bm[k]=cur.some(x=>String(x).toLowerCase()===vieja.toLowerCase())?cur.map(x=>String(x).toLowerCase()===vieja.toLowerCase()?v:x):[...cur,v];
+  invForm=null;SDB.put({...s,baldas:bm});items.forEach(x=>VDB.put({...x,balda:v}));toast('Balda renombrada');invView()}});
 $('#x-icsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\n/g,' ')+'"';
  const H=['Sala','Estantería','Balda','Equipo','Etiqueta RTVE / Nº serie','Dónde está','Notas'];
  const r=[...inv].sort((a,b)=>ncmp(sName(a.sala),sName(b.sala))||((!a.est)-(!b.est))||ncmp(a.est,b.est)||((!a.balda)-(!b.balda))||ncmp(a.balda,b.balda)||vsort(a,b)).map(x=>[sName(x.sala),x.est||'',x.balda||'',x.n,x.e,x.d,x.nt].map(q).join(';'));
