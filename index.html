@@ -84,7 +84,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 .seg4{grid-template-columns:repeat(2,1fr)}#s-k.on{border-color:#f5c518;box-shadow:inset 0 -4px #f5c518}
 @media(min-width:620px){.seg4{grid-template-columns:repeat(4,1fr)}}
 .al .c{margin-top:6px}.rec.inv{border-left-color:var(--pri)}.bjo select{display:inline-block;width:auto;min-width:140px;margin:0}
-.est-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 8px;font-size:1.02rem}.est-h span{color:var(--mut);font-size:.82rem;font-weight:400}
+.est-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 8px;font-size:1.02rem}.est-h span{color:var(--mut);font-size:.82rem;font-weight:400}.est-h .btn{margin-left:auto}
 .est-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ln)}.est-row b{flex:1;min-width:120px;overflow-wrap:anywhere}.est-row .c{color:var(--mut);font-size:.82rem}
 .cd{position:sticky;top:var(--navh,0px);z-index:4;background:var(--sf);border-bottom:1px solid var(--ln);padding:6px 16px;display:flex;flex-direction:column;gap:6px}.cd[hidden]{display:none}
 .cdi{max-width:868px;width:100%;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-left:5px solid var(--pri);border-radius:8px;padding:7px 12px;cursor:pointer}
@@ -1122,9 +1122,9 @@ function invView(){if(curSala&&!salas.some(s=>s.id===curSala)){curSala=null;vres
  let cuerpo='';
  if(!l.length&&!(ests.length&&!q))cuerpo=`<div class="card sub">${q?'No hay equipos que coincidan.':'Esta sala está vacía. Añade equipos arriba.'}</div>`;
  else if(!ests.length)cuerpo=l.map(x=>vcard(x)).join('');
- else{const grp=(n,items)=>`<h3 class="est-h">${esc(n)}<span>${items.length} ${items.length===1?'equipo':'equipos'}</span></h3>`+(items.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta estantería.</div>');
-  cuerpo=ests.map(n=>{const items=l.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase());return(q&&!items.length)?'':grp(n,items)}).join('');
-  const sin=l.filter(x=>!x.est);if(sin.length)cuerpo+=grp('Sin estantería',sin);
+ else{const grp=(n,items,borrable)=>`<h3 class="est-h">${esc(n)}<span>${items.length} ${items.length===1?'equipo':'equipos'}</span>${borrable?`<button class="btn d" data-est-del="${esc(n)}">Borrar estantería</button>`:''}</h3>`+(items.map(x=>vcard(x)).join('')||'<div class="card sub">Sin equipos en esta estantería.</div>');
+  cuerpo=ests.map(n=>{const items=l.filter(x=>x.est&&String(x.est).toLowerCase()===n.toLowerCase());return(q&&!items.length)?'':grp(n,items,true)}).join('');
+  const sin=l.filter(x=>!x.est);if(sin.length)cuerpo+=grp('Sin estantería',sin,false);
   if(q&&!l.length)cuerpo='<div class="card sub">No hay equipos que coincidan.</div>'}
  $('#vlist').innerHTML=(all.length?`<p class="res">${q?l.length+' de '+all.length:all.length} ${all.length===1?'equipo':'equipos'}</p>`:'')+cuerpo}
 function vreset(){vedit=null;$('#vf').reset();$('#v-sala').innerHTML=salas.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('');if(curSala)$('#v-sala').value=curSala;fillEstDl($('#v-sala').value||curSala);$('#vsave').textContent='Guardar equipo';$('#vcancel').hidden=true;$('#vsum').textContent='Añadir equipo'}
