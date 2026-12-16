@@ -166,7 +166,7 @@ summary{font-weight:650;cursor:pointer}details[open]>summary{margin-bottom:14px}
 <div class="acts" style="margin:-4px 0 14px"><button type="button" class="btn" id="s-test">🔔 Probar el sonido del aviso</button></div>
 <div class="seg"><button id="ss-n" data-ss="N" class="on">Pendientes<b id="scn">0</b></button><button id="ss-r" data-ss="R">Hechas<b id="scr">0</b></button></div>
 <div class="bar2"><input id="s-q" type="search" placeholder="Buscar estudio o avería…"><select id="s-fe" aria-label="Estudio"><option value="">Todos los estudios</option></select></div>
-<div id="slist"></div>
+<p class="res" id="s-res"></p><div id="slist"></div>
 <details id="sedet" class="card" style="margin-top:14px"><summary>Estudios (<span id="sen">0</span>)</summary>
 <p class="sub">Los estudios a los que dais mantenimiento. También se crean solos al apuntar una avería con un nombre nuevo.</p>
 <form id="sef" class="eqadd"><input id="se-n" required autocomplete="off" placeholder="Nombre del estudio" aria-label="Nombre del estudio"><button class="btn p">Añadir</button></form>
@@ -1424,7 +1424,12 @@ const fDia=c=>{const k=c.slice(0,10),h=hhmm(c);return k===day()?'Hoy, '+h:k===ds
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const nextHour=()=>{const d=new Date();d.setHours(d.getHours()+1,0,0,0);return `${dstr(d)}T${pad(d.getHours())}:00`};
 const setNavH=()=>document.documentElement.style.setProperty('--navh',(matchMedia('(min-width:760px)').matches?$('nav').offsetHeight:0)+'px');addEventListener('resize',setNavH);
-function onEst(a){ests=a.sort((x,y)=>ncmp(x.n,y.n));stuView()}
+const ESTUDIOS=['101','102','103','104','105','106','107','108','201','202','204','205','206','207','208','209','210','211','212'];
+let estSeed=false;
+function onEst(a){ests=a.sort((x,y)=>ncmp(x.n,y.n));
+ if(!estSeed&&window.ESDB){estSeed=true;const norm=n=>String(n||'').toLowerCase().replace(/estudio/g,'').replace(/[^0-9a-z]/g,'');
+  ESTUDIOS.forEach(n=>{if(!ests.some(e=>norm(e.n)===n))ESDB.put({id:'est-'+n,n})})}
+ stuView()}
 function onStu(a){stuAv=a;stuView()}
 function scard(x){const pd=!sDone(x),k=x.cuando?x.cuando.slice(0,10):'',hoy=pd&&k===day(),late=pd&&k&&k<day();
  return `<article class="rec stu${sDone(x)?' ok':''}" id="sa-${esc(x.id)}"${hoy?` data-lv="${lvOf(wTime(x)-Date.now())}"`:late?' data-lv="late"':''}><div class="rh"><b>${esc(eName(x.est))}</b><span class="badge">${sDone(x)?'Hecha':x.cuando?esc(fDia(x.cuando)):'Sin hora'}</span></div>
@@ -1433,9 +1438,9 @@ function scard(x){const pd=!sDone(x),k=x.cuando?x.cuando.slice(0,10):'',hoy=pd&&
 <div class="acts">${pd?`<button class="btn ok" data-sa="ok" data-id="${esc(x.id)}">Hecha</button>`:`<button class="btn" data-sa="reo" data-id="${esc(x.id)}">Reabrir</button>`}<button class="btn" data-sa="ed" data-id="${esc(x.id)}">Editar</button>${x.cuando&&pd?`<button class="btn" data-sa="ics" data-id="${esc(x.id)}">Añadir al calendario del móvil</button>`:''}<button class="btn d" data-sa="del" data-id="${esc(x.id)}">Borrar</button></div></article>`}
 function stuView(){
  $('#dl-est').innerHTML=ests.map(e=>`<option value="${esc(e.n)}">`).join('');
- const fv=$('#s-fe').value;$('#s-fe').innerHTML='<option value="">Todos los estudios</option>'+ests.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('');if(fv&&ests.some(e=>e.id===fv))$('#s-fe').value=fv;
+ const fv=$('#s-fe').value,cnt=id=>stuAv.filter(x=>x.est===id).length;$('#s-fe').innerHTML='<option value="">Todos los estudios</option>'+ests.map(e=>`<option value="${esc(e.id)}">${esc(e.n)} (${cnt(e.id)} ${cnt(e.id)===1?'avería':'averías'})</option>`).join('');if(fv&&ests.some(e=>e.id===fv))$('#s-fe').value=fv;
  $('#sen').textContent=ests.length;
- $('#selist').innerHTML=ests.map(e=>{const p=stuAv.filter(x=>x.est===e.id&&!sDone(x)).length;return `<li><span>${esc(e.n)}<br><span class="mut">${p?p+' '+(p===1?'avería pendiente':'averías pendientes'):'Sin averías pendientes'}</span></span><span class="sbt"><button type="button" class="btn pp2" data-se="new" data-id="${esc(e.id)}">Nueva avería</button><button type="button" class="btn n" data-se="ren" data-id="${esc(e.id)}">Renombrar</button><button type="button" class="btn" data-se="del" data-id="${esc(e.id)}">Borrar</button></span></li>`}).join('')||'<li class="mut">Todavía no hay estudios.</li>';
+ $('#selist').innerHTML=ests.map(e=>{const p=stuAv.filter(x=>x.est===e.id&&!sDone(x)).length,t=stuAv.filter(x=>x.est===e.id).length;return `<li><span>${esc(e.n)}<br><span class="mut">${t} ${t===1?'avería en total':'averías en total'} · ${p?p+' '+(p===1?'pendiente':'pendientes'):'sin pendientes'}</span></span><span class="sbt"><button type="button" class="btn pp2" data-se="new" data-id="${esc(e.id)}">Nueva avería</button><button type="button" class="btn n" data-se="ren" data-id="${esc(e.id)}">Renombrar</button><button type="button" class="btn" data-se="del" data-id="${esc(e.id)}">Borrar</button></span></li>`}).join('')||'<li class="mut">Todavía no hay estudios.</li>';
  const pe=stuAv.filter(x=>!sDone(x)),he=stuAv.filter(sDone);$('#scn').textContent=pe.length;$('#scr').textContent=he.length;
  $('#ss-n').classList.toggle('on',ssel==='N');$('#ss-r').classList.toggle('on',ssel==='R');
  const q=$('#s-q').value.toLowerCase().trim(),fe=$('#s-fe').value,ok=x=>(!fe||x.est===fe)&&(!q||[eName(x.est),x.desc,x.nota,x.hecho].join(' ').toLowerCase().includes(q));
@@ -1446,6 +1451,7 @@ function stuView(){
   [['late','Atrasadas (de días anteriores)'],['hoy','Hoy'],['prox','Próximos días'],['sin','Sin hora fijada']].forEach(([k,tt])=>{if(g[k].length)h+=`<h2 class="sgh">${tt} <span class="num">${g[k].length}</span></h2>`+g[k].sort(by).map(scard).join('')});
   h=h||`<div class="card sub">${q||fe?'No hay averías que coincidan.':'No hay averías pendientes en los estudios.'}</div>`}
  else h=he.filter(ok).sort((a,b)=>(b.fechaHecha||'').localeCompare(a.fechaHecha||'')).map(scard).join('')||`<div class="card sub">${q||fe?'No hay averías que coincidan.':'Todavía no hay averías hechas.'}</div>`;
+ const fe2=$('#s-fe').value;$('#s-res').innerHTML=fe2?(()=>{const l=stuAv.filter(x=>x.est===fe2),p=l.filter(x=>!sDone(x)).length;return `<b>${esc(eName(fe2))}</b>: ${l.length} ${l.length===1?'avería':'averías'} en total · ${p} ${p===1?'pendiente':'pendientes'} · ${l.length-p} ${l.length-p===1?'hecha':'hechas'}`})():'';
  $('#slist').innerHTML=h;stuBanner();cdTick()}
 function stuBanner(){const t=day(),l=stuAv.filter(x=>!sDone(x)&&x.cuando&&x.cuando.slice(0,10)===t).sort((a,b)=>a.cuando.localeCompare(b.cuando)),b=$('#cd');bDay=t;
  b.hidden=!l.length;
