@@ -391,7 +391,6 @@ $('#t-est').onclick=async e=>{const b=e.target.closest('[data-s]');if(b){estSel=
   try{localStorage.setItem('correoJefe',correo)}catch{}
   const asunto='Equipos para dar de baja · '+lote;
   const cuerpo='Hola,\n\nTe adjunto el Excel con los equipos para dar de baja ('+g.length+' equipos):\n\n'+g.map((x,i)=>(i+1)+'. '+(x.etiqueta||'Sin etiqueta')+' · '+(x.equipo||'')).join('\n')+'\n\nUn saludo,\nMiguel';
-  const pestana=window.open('about:blank','_blank');
   try{toast('Preparando el Excel para enviar…');await loadX();
    const bin=atob(BAJA_TPL),bytes=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
    const files=[],partes=Math.ceil(g.length/19);
@@ -403,17 +402,16 @@ $('#t-est').onclick=async e=>{const b=e.target.closest('[data-s]');if(b){estSel=
    let compartido=false;
    if(navigator.canShare&&navigator.canShare({files})){
     try{await navigator.share({files,title:asunto,text:'Para: '+correo+'\n\n'+cuerpo});compartido=true;
-     if(pestana)pestana.close();
      toast('Elige Gmail y la cuenta tallerrne@gmail.com, pon el correo de tu jefe y envía: el Excel ya va adjunto',8000);
     }catch(e){if(e&&e.name==='AbortError')throw e}
    }
    if(!compartido){
     for(const f of files)dl(f.name,await f.arrayBuffer(),f.type);
     const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(correo)+'&su='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
-    if(pestana)pestana.location.href=url;else location.href=url;
+    const w=window.open(url,'_blank');if(!w)location.href=url;
     toast('Se ha descargado el Excel y se abre Gmail: adjúntalo y envía desde tallerrne@gmail.com',8000);
    }
-  }catch(err){if(pestana)pestana.close();if(err&&err.name!=='AbortError')toast('No se ha podido preparar el envío: '+(err&&err.message||err),7000)}
+  }catch(err){if(err&&err.name!=='AbortError')toast('No se ha podido preparar el envío: '+(err&&err.message||err),7000)}
   return}
  const x=e.target.closest('[data-bx]');if(!x)return;
  if(x.dataset.bx==='all'){bajaList().forEach(i=>bajaSel.add(i.id));est()}
