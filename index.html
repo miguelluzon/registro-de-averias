@@ -381,9 +381,18 @@ function est(){const n=items.filter(pend),r=items.filter(done),bj=bajaList(),by=
  $('#baja-tools').innerHTML=estSel==='B'&&bj.length?`<div class="card"><h2>Excel de bajas</h2><p class="sub">Aquí están los equipos dados de baja que todavía no han salido en ningún Excel. Marca los que quieras enviar al almacén técnico y crea el Excel de traslado con la plantilla de siempre: nº de etiqueta RTVE / nº de serie, descripción y cantidad 1. Si eliges más de 19, se crea un Excel por cada 19 equipos. Al crear el Excel, esos equipos pasan a «Ya dados de baja» y ya no salen aquí.</p><div class="bxbar"><p class="res"><b>${bajaSel.size}</b> de ${bj.length} seleccionados</p><button type="button" class="btn" data-bx="all">Seleccionar todos</button><button type="button" class="btn" data-bx="none">Quitar selección</button><button type="button" class="btn p" data-bx="crear"${bajaSel.size?'':' disabled'}>Crear Excel de bajas</button></div></div>`:'';
  if(estSel==='Y'&&by.length){const grupos=new Map();
   by.forEach(x=>{const k=x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja));if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x)});
-  $('#est-list').innerHTML=[...grupos.entries()].map(([k,g])=>`<h3 class="est-h">${esc(k)}<span>${g.length} ${g.length===1?'equipo':'equipos'}</span></h3>`+g.map(x=>card(x)).join('')).join('');return}
+  $('#est-list').innerHTML=[...grupos.entries()].map(([k,g])=>`<h3 class="est-h">${esc(k)}<span>${g.length} ${g.length===1?'equipo':'equipos'}</span><button class="btn p" data-bx-mail="${esc(k)}">Enviar correo al jefe</button></h3>`+g.map(x=>card(x)).join('')).join('');return}
  $('#est-list').innerHTML=l.map(x=>card(x,false,estSel==='B'?bajaSel.has(x.id):undefined)).join('')||`<div class="card sub">${estSel==='K'?'No hay equipos pendientes de recoger.':estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':estSel==='Y'?'Todavía no hay equipos que hayan salido en un Excel de bajas.':'No hay equipos para dar de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est();return}
+ const mb=e.target.closest('[data-bx-mail]');
+ if(mb){const lote=mb.dataset.bxMail,g=bajaYaList().filter(x=>(x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja)))===lote);
+  let correo='';try{correo=localStorage.getItem('correoJefe')||''}catch{}
+  correo=(prompt('Correo de tu jefe',correo)||'').trim();if(!correo)return;
+  try{localStorage.setItem('correoJefe',correo)}catch{}
+  const asunto='Equipos para dar de baja · '+lote;
+  const cuerpo='Hola,\n\nTe adjunto el Excel con los equipos para dar de baja ('+g.length+' equipos):\n\n'+g.map((x,i)=>(i+1)+'. '+(x.etiqueta||'Sin etiqueta')+' · '+(x.equipo||'')).join('\n')+'\n\nUn saludo,\nMiguel';
+  location.href='mailto:'+encodeURIComponent(correo)+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
+  toast('Se abre tu correo con el mensaje escrito. Adjunta el Excel descargado antes de enviarlo',7000);return}
  const x=e.target.closest('[data-bx]');if(!x)return;
  if(x.dataset.bx==='all'){bajaList().forEach(i=>bajaSel.add(i.id));est()}
  if(x.dataset.bx==='none'){bajaSel.clear();est()}
