@@ -399,10 +399,13 @@ $('#t-est').onclick=async e=>{const b=e.target.closest('[data-s]');if(b){estSel=
     g.slice(h*19,h*19+19).forEach((i,k)=>{const r=24+k,a=ws.getCell('A'+r);a.value=i.etiqueta||'';a.numFmt='@';ws.getCell('B'+r).value=i.equipo||'';ws.getCell('E'+r).value=1});
     const buf=await wb.xlsx.writeBuffer();
     files.push(new File([buf],partes>1?`equipos-baja-${day()}-${h+1}-de-${partes}.xlsx`:`equipos-baja-${day()}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+   let compartido=false;
    if(navigator.canShare&&navigator.canShare({files})){
-    await navigator.share({files,title:asunto,text:'Para: '+correo+'\n\n'+cuerpo});
-    toast('Elige Gmail y la cuenta tallerrne@gmail.com, pon el correo de tu jefe y envía: el Excel ya va adjunto',8000);
-   }else{
+    try{await navigator.share({files,title:asunto,text:'Para: '+correo+'\n\n'+cuerpo});compartido=true;
+     toast('Elige Gmail y la cuenta tallerrne@gmail.com, pon el correo de tu jefe y envía: el Excel ya va adjunto',8000);
+    }catch(e){if(e&&e.name==='AbortError')throw e}
+   }
+   if(!compartido){
     for(const f of files)dl(f.name,await f.arrayBuffer(),f.type);
     const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(correo)+'&su='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
     const w=window.open(url,'_blank');if(!w)location.href=url;
