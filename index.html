@@ -406,10 +406,9 @@ $('#t-est').onclick=async e=>{const b=e.target.closest('[data-s]');if(b){estSel=
     }catch(e){if(e&&e.name==='AbortError')throw e}
    }
    if(!compartido){
-    for(const f of files)dl(f.name,await f.arrayBuffer(),f.type);
     const url='https://mail.google.com/mail/?authuser=tallerrne%40gmail.com&view=cm&fs=1&to='+encodeURIComponent(correo)+'&su='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
     const w=window.open(url,'_blank');if(!w)location.href=url;
-    toast('Se ha descargado el Excel y se abre Gmail: adjúntalo y envía desde tallerrne@gmail.com',8000);
+    toast('Se abre Gmail: adjunta el Excel que ya tienes y envía desde tallerrne@gmail.com',8000);
    }
   }catch(err){if(err&&err.name!=='AbortError')toast('No se ha podido preparar el envío: '+(err&&err.message||err),7000)}
   return}
