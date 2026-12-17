@@ -379,6 +379,9 @@ function est(){const n=items.filter(pend),r=items.filter(done),bj=bajaList(),by=
  [...bajaSel].forEach(id=>{if(!bj.some(x=>x.id===id))bajaSel.delete(id)});
  const l=estSel==='K'?[...nk].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='N'?[...n].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha) ):estSel==='Y'?by:bj;
  $('#baja-tools').innerHTML=estSel==='B'&&bj.length?`<div class="card"><h2>Excel de bajas</h2><p class="sub">Aquí están los equipos dados de baja que todavía no han salido en ningún Excel. Marca los que quieras enviar al almacén técnico y crea el Excel de traslado con la plantilla de siempre: nº de etiqueta RTVE / nº de serie, descripción y cantidad 1. Si eliges más de 19, se crea un Excel por cada 19 equipos. Al crear el Excel, esos equipos pasan a «Ya dados de baja» y ya no salen aquí.</p><div class="bxbar"><p class="res"><b>${bajaSel.size}</b> de ${bj.length} seleccionados</p><button type="button" class="btn" data-bx="all">Seleccionar todos</button><button type="button" class="btn" data-bx="none">Quitar selección</button><button type="button" class="btn p" data-bx="crear"${bajaSel.size?'':' disabled'}>Crear Excel de bajas</button></div></div>`:'';
+ if(estSel==='Y'&&by.length){const grupos=new Map();
+  by.forEach(x=>{const k=x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja));if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x)});
+  $('#est-list').innerHTML=[...grupos.entries()].map(([k,g])=>`<h3 class="est-h">${esc(k)}<span>${g.length} ${g.length===1?'equipo':'equipos'}</span></h3>`+g.map(x=>card(x)).join('')).join('');return}
  $('#est-list').innerHTML=l.map(x=>card(x,false,estSel==='B'?bajaSel.has(x.id):undefined)).join('')||`<div class="card sub">${estSel==='K'?'No hay equipos pendientes de recoger.':estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':estSel==='Y'?'Todavía no hay equipos que hayan salido en un Excel de bajas.':'No hay equipos para dar de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est();return}
  const x=e.target.closest('[data-bx]');if(!x)return;
@@ -1005,7 +1008,10 @@ async function crearExcelBajas(){const sel=bajaList().filter(i=>bajaSel.has(i.id
    if(h<hojas-1)await new Promise(r=>setTimeout(r,600));
   }
   const sin=sel.filter(i=>!i.etiqueta).length;
-  for(const i of sel)await put({...i,fechaExcelBaja:now()});bajaSel.clear();
+  const fechaExcel=now();
+  for(let h=0;h<hojas;h++){const lote=hojas>1?`Excel ${h+1} de ${hojas} · ${fmt(fechaExcel)}`:`Excel · ${fmt(fechaExcel)}`;
+   for(const i of sel.slice(h*19,h*19+19))await put({...i,fechaExcelBaja:fechaExcel,loteExcelBaja:lote})}
+  bajaSel.clear();
   toast(`Excel de bajas creado con ${sel.length} ${sel.length===1?'equipo':'equipos'}${hojas>1?' en '+hojas+' Excel':''}${sin?`. Ojo: ${sin} sin etiqueta / nº de serie`:''}. Han pasado a «Ya dados de baja»`,7000);
  }catch(err){toast('No se ha podido crear el Excel: '+(err&&err.message||err),7000)}}
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10);
@@ -1039,8 +1045,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='del'&&await ask(`¿Borrar la avería #${i.num}? Se borrará para todo el equipo.`))DB.del(id);
  if(a==='bj'){const pn=b.closest('.rec').querySelector('.bjo');pn.hidden=!pn.hidden;b.setAttribute('aria-expanded',String(!pn.hidden))}
  if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
- if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;delete o.fechaExcelBaja;await put(o)}
- if(a==='desexcel'&&await ask(`¿Volver a poner «${i.equipo}» en «Para dar de baja»? Podrá salir otra vez en un Excel de bajas.`)){const o={...i};delete o.fechaExcelBaja;await put(o);toast('De vuelta en «Para dar de baja»')}
+ if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;delete o.fechaExcelBaja;delete o.loteExcelBaja;await put(o)}
+ if(a==='desexcel'&&await ask(`¿Volver a poner «${i.equipo}» en «Para dar de baja»? Podrá salir otra vez en un Excel de bajas.`)){const o={...i};delete o.fechaExcelBaja;delete o.loteExcelBaja;await put(o);toast('De vuelta en «Para dar de baja»')}
  if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[];eqRender();$('#f-equipo').value=i.equipo;$('#f-etq').value=i.etiqueta||'';histHint();
   $('#rep-sec').hidden=false;$('#baja-sec').hidden=true;$('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
 const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()};
