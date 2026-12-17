@@ -407,7 +407,7 @@ $('#t-est').onclick=async e=>{const b=e.target.closest('[data-s]');if(b){estSel=
    }
    if(!compartido){
     for(const f of files)dl(f.name,await f.arrayBuffer(),f.type);
-    const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(correo)+'&su='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
+    const url='https://mail.google.com/mail/?authuser=tallerrne%40gmail.com&view=cm&fs=1&to='+encodeURIComponent(correo)+'&su='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
     const w=window.open(url,'_blank');if(!w)location.href=url;
     toast('Se ha descargado el Excel y se abre Gmail: adjúntalo y envía desde tallerrne@gmail.com',8000);
    }
