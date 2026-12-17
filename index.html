@@ -378,7 +378,7 @@ function est(){const n=items.filter(pend),r=items.filter(done),bj=bajaList(),by=
  ['n','r','k','b','y'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
  [...bajaSel].forEach(id=>{if(!bj.some(x=>x.id===id))bajaSel.delete(id)});
  const l=estSel==='K'?[...nk].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='N'?[...n].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha) ):estSel==='Y'?by:bj;
- $('#baja-tools').innerHTML=estSel==='B'&&bj.length?`<div class="card"><h2>Excel de bajas</h2><p class="sub">Aquí están los equipos dados de baja que todavía no han salido en ningún Excel. Marca los que quieras enviar al almacén técnico y crea el Excel de traslado con la plantilla de siempre: nº de etiqueta RTVE / nº de serie, descripción y cantidad 1. Si eliges más de 19, se reparte en varias hojas del mismo Excel. Al crear el Excel, esos equipos pasan a «Ya dados de baja» y ya no salen aquí.</p><div class="bxbar"><p class="res"><b>${bajaSel.size}</b> de ${bj.length} seleccionados</p><button type="button" class="btn" data-bx="all">Seleccionar todos</button><button type="button" class="btn" data-bx="none">Quitar selección</button><button type="button" class="btn p" data-bx="crear"${bajaSel.size?'':' disabled'}>Crear Excel de bajas</button></div></div>`:'';
+ $('#baja-tools').innerHTML=estSel==='B'&&bj.length?`<div class="card"><h2>Excel de bajas</h2><p class="sub">Aquí están los equipos dados de baja que todavía no han salido en ningún Excel. Marca los que quieras enviar al almacén técnico y crea el Excel de traslado con la plantilla de siempre: nº de etiqueta RTVE / nº de serie, descripción y cantidad 1. Si eliges más de 19, se crea un Excel por cada 19 equipos. Al crear el Excel, esos equipos pasan a «Ya dados de baja» y ya no salen aquí.</p><div class="bxbar"><p class="res"><b>${bajaSel.size}</b> de ${bj.length} seleccionados</p><button type="button" class="btn" data-bx="all">Seleccionar todos</button><button type="button" class="btn" data-bx="none">Quitar selección</button><button type="button" class="btn p" data-bx="crear"${bajaSel.size?'':' disabled'}>Crear Excel de bajas</button></div></div>`:'';
  $('#est-list').innerHTML=l.map(x=>card(x,false,estSel==='B'?bajaSel.has(x.id):undefined)).join('')||`<div class="card sub">${estSel==='K'?'No hay equipos pendientes de recoger.':estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':estSel==='Y'?'Todavía no hay equipos que hayan salido en un Excel de bajas.':'No hay equipos para dar de baja.'}</div>`}
 $('#t-est').onclick=e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est();return}
  const x=e.target.closest('[data-bx]');if(!x)return;
@@ -994,18 +994,19 @@ async function crearExcelBajas(){const sel=bajaList().filter(i=>bajaSel.has(i.id
  if(!sel.length){toast('Marca al menos un equipo de baja');return}
  try{toast('Preparando el Excel de bajas…');await loadX();
   const bin=atob(BAJA_TPL),bytes=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
-  const wb=new ExcelJS.Workbook();await wb.xlsx.load(bytes.buffer);
-  const base=wb.worksheets[0],hojas=Math.ceil(sel.length/19);
-  for(let h=1;h<hojas;h++){const model=JSON.parse(JSON.stringify(base.model));model.name='Bajas '+(h+1);model.media=[];
-   const ws=wb.addWorksheet('tmp'+h);ws.model=model;
-   base.getImages().forEach(im=>ws.addImage(im.imageId,{tl:{col:im.range.tl.col,row:im.range.tl.row},ext:im.range.ext,editAs:'oneCell'}))}
-  wb.worksheets.forEach((ws,h)=>{ws.pageSetup={...ws.pageSetup,orientation:'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:1};ws.printArea='A1:E55';
-   sel.slice(h*19,h*19+19).forEach((i,k)=>{const r=24+k,a=ws.getCell('A'+r);a.value=i.etiqueta||'';a.numFmt='@';ws.getCell('B'+r).value=i.equipo||'';ws.getCell('E'+r).value=1})});
-  const buf=await wb.xlsx.writeBuffer();
-  dl(`equipos-baja-${day()}.xlsx`,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const hojas=Math.ceil(sel.length/19);
+  for(let h=0;h<hojas;h++){
+   const wb=new ExcelJS.Workbook();await wb.xlsx.load(bytes.buffer);
+   const ws=wb.worksheets[0];
+   ws.pageSetup={...ws.pageSetup,orientation:'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:1};ws.printArea='A1:E55';
+   sel.slice(h*19,h*19+19).forEach((i,k)=>{const r=24+k,a=ws.getCell('A'+r);a.value=i.etiqueta||'';a.numFmt='@';ws.getCell('B'+r).value=i.equipo||'';ws.getCell('E'+r).value=1});
+   const buf=await wb.xlsx.writeBuffer();
+   dl(hojas>1?`equipos-baja-${day()}-${h+1}-de-${hojas}.xlsx`:`equipos-baja-${day()}.xlsx`,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+   if(h<hojas-1)await new Promise(r=>setTimeout(r,600));
+  }
   const sin=sel.filter(i=>!i.etiqueta).length;
   for(const i of sel)await put({...i,fechaExcelBaja:now()});bajaSel.clear();
-  toast(`Excel de bajas creado con ${sel.length} ${sel.length===1?'equipo':'equipos'}${hojas>1?' en '+hojas+' hojas':''}${sin?`. Ojo: ${sin} sin etiqueta / nº de serie`:''}. Han pasado a «Ya dados de baja»`,7000);
+  toast(`Excel de bajas creado con ${sel.length} ${sel.length===1?'equipo':'equipos'}${hojas>1?' en '+hojas+' Excel':''}${sin?`. Ojo: ${sin} sin etiqueta / nº de serie`:''}. Han pasado a «Ya dados de baja»`,7000);
  }catch(err){toast('No se ha podido crear el Excel: '+(err&&err.message||err),7000)}}
 function cal(){const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=now().slice(0,10);
  let h=`<div class="calh"><button class="btn" data-c="-1" aria-label="Mes anterior">‹</button><b>${cm.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="btn" data-c="1" aria-label="Mes siguiente">›</button></div><div class="cal">`+['L','M','X','J','V','S','D'].map(d=>`<div class="dw">${d}</div>`).join('')+'<div></div>'.repeat(first);
