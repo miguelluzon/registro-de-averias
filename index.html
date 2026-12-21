@@ -306,7 +306,7 @@ function sub(){const pe=items.filter(pend).length,np=typeof loans==='undefined'?
 function tick(){const d=new Date();$('#clock').innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}`}
 tick();setInterval(tick,15000);
 const nEt=s=>String(s||'').toLowerCase().replace(/\s+/g,'');let etMap=new Map();
-function onData(a){items=a.sort((x,y)=>(y.num||0)-(x.num||0)||y.fecha.localeCompare(x.fecha));etMap=new Map();items.forEach(i=>{const k=nEt(i.etiqueta);if(k)etMap.set(k,(etMap.get(k)||0)+1)});render();histHint()}
+function onData(a){items=a.sort((x,y)=>(y.num||0)-(x.num||0)||y.fecha.localeCompare(x.fecha));etMap=new Map();items.forEach(i=>{const k=nEt(i.etiqueta);if(k)etMap.set(k,(etMap.get(k)||0)+1)});render();histHint();quitarBajasInv()}
 const histOf=(e,ex=[])=>{const k=nEt(e);return k?items.filter(i=>nEt(i.etiqueta)===k&&!ex.includes(i.id)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')):[]};
 const estTxt=i=>isBaja(i)?'De baja'+(BAJA[i.baja]?' ('+BAJA[i.baja].toLowerCase()+')':''):done(i)?'Reparado':'Sin reparar';
 const veces=n=>n===1?'1 vez':n+' veces';
@@ -1073,7 +1073,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='del'&&await ask(`¿Borrar la avería #${i.num}? Se borrará para todo el equipo.`))DB.del(id);
  if(a==='bj'){const pn=b.closest('.rec').querySelector('.bjo');pn.hidden=!pn.hidden;b.setAttribute('aria-expanded',String(!pn.hidden))}
  if(a==='baja'){const t=b.dataset.t,tx=BAJA[t].toLowerCase();if(await ask(`¿Dar de baja «${i.equipo}»${i.etiqueta?' ('+i.etiqueta+')':''} ${tx}?`)){await put({...i,estado:'Baja',baja:t,fechaBaja:now()});toast('Dado de baja: '+tx)}}
- if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'};delete o.baja;delete o.fechaBaja;delete o.fechaExcelBaja;delete o.loteExcelBaja;await put(o)}
+ if(a==='alta'&&await ask(`¿Quitar la baja de «${i.equipo}» y volver a ponerlo como no reparado?`)){const o={...i,estado:'Pendiente'},guardados=Array.isArray(i.invQuitados)?i.invQuitados:[];delete o.baja;delete o.fechaBaja;delete o.fechaExcelBaja;delete o.loteExcelBaja;delete o.invQuitados;await put(o);if(window.VDB)guardados.forEach(x=>{if(x&&x.id&&!inv.some(y=>y.id===x.id))VDB.put(x)});if(guardados.length)toast('Baja quitada y equipo devuelto al inventario')}
  if(a==='desexcel'&&await ask(`¿Volver a poner «${i.equipo}» en «Para dar de baja»? Podrá salir otra vez en un Excel de bajas.`)){const o={...i};delete o.fechaExcelBaja;delete o.loteExcelBaja;await put(o);toast('De vuelta en «Para dar de baja»')}
  if(a==='ed'){editId=id;const m={fecha:'fecha',motivo:'motivo',persona:'persona',tel:'tel',correo:'correo',sol:'sol',rep:'rep'};for(const k in m)$('#f-'+k).value=i[m[k]]??'';eqs=[];eqRender();$('#f-equipo').value=i.equipo;$('#f-etq').value=i.etiqueta||'';histHint();
   $('#rep-sec').hidden=false;$('#baja-sec').hidden=true;$('#ftitle').textContent='Editando avería #'+i.num;$('#save').textContent='Guardar cambios';$('#cancel').hidden=false;show('reg')}});
@@ -1153,6 +1153,39 @@ const invFormHtml=(kind,est,vieja,where)=>{if(!invForm||invForm.kind!==kind||inv
  return `<form class="inv-form" data-inv-form="${kind}"><label>${esc(lbl)}<input name="n" required autocomplete="off" value="${esc(invForm.val)}" placeholder="${kind==='balda-add'?'Ej.: Balda 1':''}" aria-label="${esc(lbl)}"></label><button class="btn p">Guardar</button><button type="button" class="btn" data-inv-cancel>Cancelar</button></form>`};
 const openInvForm=(kind,est,vieja,where)=>{invForm={kind,est,vieja:vieja||'',val:vieja||'',where};invView();const i=document.querySelector('[data-inv-form] input');if(i){i.focus();i.select()}};
 
+
+/* ===== Equipos de baja fuera del inventario ===== */
+const normEtq=v=>{const t=String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');return /^\d+$/.test(t)?t.replace(/^0+(?=\d)/,''):t};
+const normNom=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+const quitandoInv=new Set();
+function quitarBajasInv(){
+ if(!window.VDB||!items.length||!inv.length)return;
+ const bajas=items.filter(isBaja);if(!bajas.length)return;
+ const porEtq=new Map(),sinEtq=[];
+ bajas.forEach(i=>{const k=normEtq(i.etiqueta);if(k&&!porEtq.has(k))porEtq.set(k,i);else if(!k)sinEtq.push(i)});
+ const aQuitar=new Map();
+ inv.forEach(x=>{
+  const k=normEtq(x.e);
+  if(k&&porEtq.has(k)){aQuitar.set(x.id,{x,i:porEtq.get(k)});return}
+  if(!k){const cands=inv.filter(y=>!normEtq(y.e)&&normNom(y.n)===normNom(x.n));
+   const i=sinEtq.find(b=>normNom(b.equipo)===normNom(x.n));
+   if(i&&cands.length===1)aQuitar.set(x.id,{x,i})}
+ });
+ aQuitar.forEach(({x,i})=>{
+  if(quitandoInv.has(x.id))return;quitandoInv.add(x.id);
+  const guardados=Array.isArray(i.invQuitados)?i.invQuitados:[];
+  if(!guardados.some(y=>y&&y.id===x.id))put({...i,invQuitados:[...guardados,x]});
+  VDB.del(x.id);setTimeout(()=>quitandoInv.delete(x.id),5000);
+ });
+}
+function esBajaSeed(nombre,etq,conteoSinEtq){
+ const k=normEtq(etq);
+ if(k)return items.some(i=>isBaja(i)&&normEtq(i.etiqueta)===k);
+ const n=normNom(nombre),c=conteoSinEtq.get(n)||0;
+ if(c>0){conteoSinEtq.set(n,c-1);return true}
+ return false;
+}
+
 /* ===== Sincronización T005 desde el prototipo 3D (17-12-2026) ===== */
 const T005_SEED=[["eq-multiplex-086963","Multiplex 8 módulos","086963",1,3],["eq-multiplex-12","Multiplex 12 módulos","",1,4],["eq-caja-rtw","Caja RTW porta monitor","",1,5],["eq-caja-brazos-1","Caja brazos de monitores","",1,5],["eq-caja-brazos-2","Caja brazos de monitores","",1,5],["eq-caja-ruedas-1","Caja ruedas para soportes","",1,5],["eq-caja-ruedas-2","Caja ruedas para soportes","",1,5],["eq-caja-musica-1","Caja soporte de música 1","",1,5],["eq-caja-gorgy","Caja soporte de relojes Gorgy","",1,5],["eq-caja-artist","Caja Artist","",1,6],["eq-caja-monitor","Caja de monitor","",1,6],["eq-caja-soportes-pantallas","Caja soportes pantallas","",1,6],["eq-sadie-5","Sadie 5","",2,1],["eq-sadie-6","Sadie 6","",2,1],["eq-sadie-a","Sadie A (ordenador principal)","412599",2,1],["eq-sadie-box-800b-1","Sadie Box 800B","",2,1],["eq-sadie-box-800b-2","Sadie Box 800B","",2,1],["eq-emt948-014544","Tocadiscos EMT 948","014544",2,2],["eq-emt948-016255","Tocadiscos EMT 948","016255",2,2],["eq-tocadiscos-643276","Tocadiscos technics quartz SL1200MK2","643276",2,2],["eq-tocadiscos-643295","Tocadiscos technics quartz SL1200MK2","643295",2,2],["eq-multiplex-est2-b3","Multiplex 8 módulos","",2,3],["eq-multiplex-086964","Multiplex 8 módulos","086964",2,3],["eq-multiplex-est2-b4","Multiplex 8 módulos","",2,4],["eq-caja-soportes-est2","Caja con soportes","",2,5],["eq-caja-modulos-multiplex","Caja módulos de Multiplex","",2,5],["eq-splitter-1","Mic Line Passive Splitter","",2,5],["eq-splitter-2","Mic Line Passive Splitter","",2,5],["eq-tannoy-076006","Altavoz Tannoy","076006",2,6],["eq-tannoy-076011","Altavoz Tannoy","076011",2,6],["eq-caja-lentes-denon-est3","Caja LENTES DENON","",3,1],["eq-denon-dn951fa-075389","Denon DN-951FA","075389",3,1],["eq-denon-dn951fa-209467","Denon DN-951FA","209467",3,1],["eq-denon-dn951fa-210185","Denon DN-951FA","210185",3,1],["eq-denon-dn951fa-212887","Denon DN-951FA","212887",3,1],["eq-denon-dn951fa-213413","Denon DN-951FA","213413",3,1],["eq-denon-dn951fa-213431","Denon DN-951FA","213431",3,1],["eq-denon-dn951fa-216460","Denon DN-951FA","216460",3,1],["eq-denon-dn951fa-218706","Denon DN-951FA","218706",3,1],["eq-denon-dn951fa-375887","Denon DN-951FA","375887",3,1],["eq-denon-dn951fa-376855","Denon DN-951FA","376855",3,1],["eq-denon-dn951fa-376868","Denon DN-951FA","376868",3,1],["eq-denon-dn951fa-376919","Denon DN-951FA","376919",3,1],["eq-denon-dn951fa-629026","Denon DN-951FA","629026",3,1],["eq-denon-dn951fa-640149","Denon DN-951FA","640149",3,1],["eq-hhb-cdr882-345700","HHB CDR-882","345700",3,2],["eq-marantz-pmd580-sin-etiqueta","Marantz PMD 580","",3,2],["eq-marantz-pmd580-288272","Marantz PMD 580","288272",3,2],["eq-philips-hdrw720-217280","Philips HDRW 720","217280",3,2],["eq-sony-pcm7030-est3","Sony PCM-7030","",3,2],["eq-tascam-122mk3-est3","Tascam 122MK3","",3,2],["eq-denon-dn300c-est3","Denon DN-300C","",3,3],["eq-denon-dn700c-306920","Denon DN-700C","306920",3,3],["eq-denon-dn700c-306925","Denon DN-700C","306925",3,3],["eq-denon-dn700c-306929","Denon DN-700C","306929",3,3],["eq-denon-dnc620-346935","Denon DN-C620","346935",3,3],["eq-denon-dnc620-346944","Denon DN-C620","346944",3,3],["eq-denon-dnc640-sin-etiqueta","Denon DN-C640","",3,3],["eq-denon-dnc640-290470","Denon DN-C640","290470",3,3],["eq-denon-dnc640-346918","Denon DN-C640","346918",3,3],["eq-denon-dnc640-375596","Denon DN-C640","375596",3,3],["eq-fostex-rm2-289129","Fostex RM2","289129",3,3],["eq-orban-optimod-5500i-est3","Procesador de audio Orban Optimod 5500i FM","",3,3],["eq-shure-ulxs4-est3","Shure ULXS4","",3,3],["eq-sony-st-d777es-080889","Sony tuner ST-D777ES","080889",3,3],["eq-yamaha-ri8d-369632","Yamaha Ri8-D","369632",3,3],["eq-aeq-am03-213883","AEQ AM03","213883",3,4],["eq-aeq-am03-213893","AEQ AM03","213893",3,4],["eq-lexicon-pcm91-374059","Lexicon PCM91","374059",3,4],["eq-lexicon-pcm91-376525","Lexicon PCM91","376525",3,4],["eq-lexicon-pcm92-est3","Lexicon PCM92","",3,4],["eq-technics-stg570l-643813","Technics ST-G570L","643813",3,4],["eq-technics-stg570l-643934","Technics ST-G570L","643934",3,4],["eq-technics-stgt550-est3","Technics ST-GT550","",3,4],["eq-wohler-amp1a106-213923","Wohler AMP1A-106","213923",3,4],["eq-wohler-amp1a106-215673","Wohler AMP1A-106","215673",3,4],["eq-wohler-amp1a106-86981","Wohler AMP1A-106","86981",3,4],["eq-wohler-amp2da-est3","Wohler AMP2-DA","",3,4],["eq-yamaha-rev5-est3","Yamaha REV5","",3,4],["eq-wavenet-est3","Wavenet","",3,5],["eq-yamaha-ha8-075281","Yamaha HA8","075281",3,5],["eq-yamaha-ha8-639773","Yamaha HA8","639773",3,5],["eq-yamaha-pw800x-est5-1","Yamaha PW800X","",5,1],["eq-yamaha-pw800x-est5-2","Yamaha PW800X","",5,1],["eq-yamaha-pw800x-est5-3","Yamaha PW800X","",5,1],["eq-aeq-venus3-418388","AEQ Venus 3","418388",5,3],["eq-aeq-venus3-418390","AEQ Venus 3","418390",5,3],["eq-aeq-venus4plus-847415","AEQ Venus 4+","847415",5,3],["eq-nereus-355113","Nereus","355113",5,3],["eq-nereus-355114","Nereus","355114",5,3],["eq-nereus-one-est5","Nereus One","355303",5,3],["eq-nereus-one-355308","Nereus One","355308",5,3],["eq-netbox-32ad-369855","Netbox 32 AD","369855",5,3],["eq-prontonet-azul-286393","Prontonet azul","286393",5,3],["eq-prontonet-azul-352542","Prontonet azul","352542",5,3],["eq-prontonet-azul-355105","Prontonet azul","355105",5,3],["eq-prontonet-azul-432724","Prontonet azul","432724",5,3],["eq-prontonet-negro-217593","Prontonet negro","217593",5,3],["eq-prontonet-negro-286364","Prontonet negro","286364",5,3],["eq-prontonet-negro-352543","Prontonet negro","432724",5,3],["eq-aardvark-aardsync-ii-est5","Aardvark AardSync II","",5,4],["eq-behringer-amp800-est5-1","Behringer MiniAMP AMP800","",5,4],["eq-behringer-amp800-est5-2","Behringer MiniAMP AMP800","",5,4],["eq-behringer-amp800-est5-3","Behringer MiniAMP AMP800","",5,4],["eq-psr-ar101-est5","PSR AR-101","",5,4],["eq-probox8-morado-080363","Probox 8 morado","080363",5,4],["eq-probox8-morado-080376","Probox 8 morado","080376",5,4],["eq-probox8-morado-080381","Probox 8 morado","080381",5,4],["eq-probox8-morado-213925","Probox 8 morado","213925",5,4],["eq-probox8-negro-sin-etiqueta","Probox 8 negro","",5,4],["eq-probox8-negro-209470","Probox 8 negro","209470",5,4],["eq-sonifex-redbox-351449","Sonifex Redbox RB-ADDA","351449",5,4],["eq-sonifex-redbox-351451","Sonifex Redbox RB-ADDA","351451",5,4],["eq-sonifex-redbox-351452","Sonifex Redbox RB-ADDA","351452",5,4],["eq-sonifex-redbox-351458","Sonifex Redbox RB-ADDA","351458",5,4],["eq-sonifex-redbox-709041","Sonifex Redbox RB-ADDA","709041",5,4],["eq-aeq-301-serie-30189565","AEQ 301","",5,5],["eq-aeq-301-604097","AEQ 301","604097",5,5],["eq-soundcraftsmen-ra5501-014914","Soundcraftsmen RA5501","014914",5,5],["eq-soundcraftsmen-ra5501-015052","Soundcraftsmen RA5501","015052",5,5],["eq-quartz-1","Botonera Quartz","",10,2],["eq-quartz-2","Botonera Quartz","",10,2],["eq-lunes-monitor","ludnes monitor","287882",10,2]];
 const T005_BALDAS={1:6,2:6,3:5,4:3,5:5,6:4,7:4,8:4,9:7,10:4,11:4};
@@ -1172,7 +1205,9 @@ function syncT005(){
   SDB.put({...sala,ests,baldas:bm});
  const normE=v=>String(v||'').replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'');
  const usados=new Set();
+ const bajasSinEtq=new Map();items.filter(i=>isBaja(i)&&!normEtq(i.etiqueta)).forEach(i=>bajasSinEtq.set(normNom(i.equipo),(bajasSinEtq.get(normNom(i.equipo))||0)+1));
  T005_SEED.forEach(([eid,nombre,etq,estN,baldaN])=>{
+  if(esBajaSeed(nombre,etq,bajasSinEtq))return;
   const est=estName(estN),balda=baldaName(est,baldaN);
   let x=inv.find(y=>y.id==='t005-'+eid&&!usados.has(y.id));
   if(!x&&etq)x=inv.find(y=>!usados.has(y.id)&&normE(y.e)===normE(etq));
@@ -1185,7 +1220,7 @@ function syncT005(){
 }
 
 function onSalas(a){salas=a.sort((x,y)=>ncmp(x.n,y.n));invView();syncT005()}
-function onInv(a){inv=a;invView();syncT005()}
+function onInv(a){inv=a;invView();quitarBajasInv();syncT005()}
 const vcard=(x,showSala)=>{const otras=salas.filter(s=>s.id!==x.sala),ests=salaEsts(x.sala);return `<article class="rec inv"><div class="rh"><b>${esc(x.n)}</b></div><dl class="dl">${showSala?`<dt>Sala</dt><dd>${esc(sName(x.sala))}</dd>`:''}${showSala||x.est?`<dt>Estantería</dt><dd>${esc(x.est||'Sin estantería')}</dd>`:''}${showSala||x.balda?`<dt>Balda</dt><dd>${esc(x.balda||'Sin balda')}</dd>`:''}${x.e?`<dt>Etiqueta / Nº serie</dt><dd>${esc(x.e)}</dd>`:''}${x.d?`<dt>Dónde está</dt><dd>${esc(x.d)}</dd>`:''}</dl>${x.nt?`<p style="white-space:pre-wrap">${esc(x.nt)}</p>`:''}
 <div class="acts"><button class="btn" data-va="ed" data-id="${esc(x.id)}">Editar</button><button class="btn" data-va="est" data-id="${esc(x.id)}" aria-expanded="false">Estantería</button>${otras.length?`<button class="btn" data-va="mv" data-id="${esc(x.id)}" aria-expanded="false">Mover de sala</button>`:''}<button class="btn d" data-va="del" data-id="${esc(x.id)}">Borrar</button></div>
 <div class="bjo est-pn" hidden data-id="${esc(x.id)}"><span>Poner en:</span><select class="v-est-to" aria-label="Estantería"><option value="">Sin estantería</option>${ests.map(n=>`<option value="${esc(n)}"${x.est&&n.toLowerCase()===String(x.est).toLowerCase()?' selected':''}>${esc(n)}</option>`).join('')}</select><select class="v-balda-to" aria-label="Balda"><option value="">Sin balda</option>${salaBaldas(x.sala,x.est).map(n=>`<option value="${esc(n)}"${x.balda&&n.toLowerCase()===String(x.balda).toLowerCase()?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn p" data-va="estok" data-id="${esc(x.id)}">Guardar</button>${ests.length?'':'<span>Esta sala aún no tiene estanterías: créalas en «Estanterías de esta sala».</span>'}</div>
