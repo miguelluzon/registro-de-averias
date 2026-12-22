@@ -371,52 +371,55 @@ function render(){
  $('#list').innerHTML=out.join('')||'<div class="card sub">No hay averías que coincidan. Registra una nueva en la pestaña «Nueva».</div>';
  est();cal();}
 $('#h-q').oninput=render;$('#h-est').onchange=render;
-let estSel='N';const bajaSel=new Set();
+let estSel='N';const bajaSel=new Set();const loteSel=new Set();
 const bajaList=()=>items.filter(i=>isBaja(i)&&!i.fechaExcelBaja).sort((a,b)=>(b.fechaBaja||b.fecha).localeCompare(a.fechaBaja||a.fecha));
 const bajaYaList=()=>items.filter(i=>isBaja(i)&&i.fechaExcelBaja).sort((a,b)=>b.fechaExcelBaja.localeCompare(a.fechaExcelBaja));
 function est(){const n=items.filter(pend),r=items.filter(done),bj=bajaList(),by=bajaYaList(),nk=items.filter(i=>done(i)&&!i.recogido);$('#ck').textContent=nk.length;$('#cn').textContent=n.length;$('#cr').textContent=r.length;$('#cb').textContent=bj.length;$('#cy').textContent=by.length;
  ['n','r','k','b','y'].forEach(k=>$('#s-'+k).classList.toggle('on',estSel===k.toUpperCase()));
  [...bajaSel].forEach(id=>{if(!bj.some(x=>x.id===id))bajaSel.delete(id)});
  const l=estSel==='K'?[...nk].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='N'?[...n].sort((a,b)=>(b.num||0)-(a.num||0)):estSel==='R'?[...r].sort((a,b)=>((a.recogido?1:0)-(b.recogido?1:0))||(b.fechaRep||b.fecha).localeCompare(a.fechaRep||a.fecha) ):estSel==='Y'?by:bj;
- $('#baja-tools').innerHTML=estSel==='B'&&bj.length?`<div class="card"><h2>Excel de bajas</h2><p class="sub">Aquí están los equipos dados de baja que todavía no han salido en ningún Excel. Marca los que quieras enviar al almacén técnico y crea el Excel de traslado con la plantilla de siempre: nº de etiqueta RTVE / nº de serie, descripción y cantidad 1. Si eliges más de 19, se crea un Excel por cada 19 equipos. Al crear el Excel, esos equipos pasan a «Ya dados de baja» y ya no salen aquí.</p><div class="bxbar"><p class="res"><b>${bajaSel.size}</b> de ${bj.length} seleccionados</p><button type="button" class="btn" data-bx="all">Seleccionar todos</button><button type="button" class="btn" data-bx="none">Quitar selección</button><button type="button" class="btn p" data-bx="crear"${bajaSel.size?'':' disabled'}>Crear Excel de bajas</button></div></div>`:'';
+ $('#baja-tools').innerHTML=estSel==='Y'&&by.length?`<div class="card"><h2>Enviar Excel al jefe</h2><p class="sub">Marca los conjuntos que quieras y mándalos juntos en un solo correo, con un Excel adjunto por cada conjunto.</p><div class="bxbar"><p class="res"><b>${loteSel.size}</b> ${loteSel.size===1?'conjunto seleccionado':'conjuntos seleccionados'}</p><button type="button" class="btn" data-bx="lotes-all">Seleccionar todos</button><button type="button" class="btn" data-bx="lotes-none">Quitar selección</button><button type="button" class="btn p" data-bx-mail-sel${loteSel.size?'':' disabled'}>Enviar seleccionados al jefe</button></div></div>`:estSel==='B'&&bj.length?`<div class="card"><h2>Excel de bajas</h2><p class="sub">Aquí están los equipos dados de baja que todavía no han salido en ningún Excel. Marca los que quieras enviar al almacén técnico y crea el Excel de traslado con la plantilla de siempre: nº de etiqueta RTVE / nº de serie, descripción y cantidad 1. Si eliges más de 19, se crea un Excel por cada 19 equipos. Al crear el Excel, esos equipos pasan a «Ya dados de baja» y ya no salen aquí.</p><div class="bxbar"><p class="res"><b>${bajaSel.size}</b> de ${bj.length} seleccionados</p><button type="button" class="btn" data-bx="all">Seleccionar todos</button><button type="button" class="btn" data-bx="none">Quitar selección</button><button type="button" class="btn p" data-bx="crear"${bajaSel.size?'':' disabled'}>Crear Excel de bajas</button></div></div>`:'';
  if(estSel==='Y'&&by.length){const grupos=new Map();
-  by.forEach(x=>{const k=x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja));if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x)});
-  $('#est-list').innerHTML=[...grupos.entries()].map(([k,g])=>`<h3 class="est-h">${esc(k)}<span>${g.length} ${g.length===1?'equipo':'equipos'}</span><button class="btn p" data-bx-mail="${esc(k)}">Enviar Excel al jefe</button></h3>`+g.map(x=>card(x)).join('')).join('');return}
+  by.forEach(x=>{const k=x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja));if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x)});[...loteSel].forEach(k=>{if(!grupos.has(k))loteSel.delete(k)});
+  $('#est-list').innerHTML=[...grupos.entries()].map(([k,g])=>`<h3 class="est-h"><label class="bsel"><input type="checkbox" data-lsel="${esc(k)}"${loteSel.has(k)?' checked':''}> ${esc(k)}</label><span>${g.length} ${g.length===1?'equipo':'equipos'}</span><button class="btn p" data-bx-mail="${esc(k)}">Enviar Excel al jefe</button></h3>`+g.map(x=>card(x)).join('')).join('');return}
  $('#est-list').innerHTML=l.map(x=>card(x,false,estSel==='B'?bajaSel.has(x.id):undefined)).join('')||`<div class="card sub">${estSel==='K'?'No hay equipos pendientes de recoger.':estSel==='N'?'No hay equipos sin reparar.':estSel==='R'?'Todavía no hay equipos reparados.':estSel==='Y'?'Todavía no hay equipos que hayan salido en un Excel de bajas.':'No hay equipos para dar de baja.'}</div>`}
 $('#t-est').onclick=async e=>{const b=e.target.closest('[data-s]');if(b){estSel=b.dataset.s;est();return}
- const mb=e.target.closest('[data-bx-mail]');
- if(mb){const lote=mb.dataset.bxMail,g=bajaYaList().filter(x=>(x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja)))===lote);
+ const mb=e.target.closest('[data-bx-mail]'),ms=e.target.closest('[data-bx-mail-sel]');
+ if(mb||ms){const lotes=ms?[...loteSel]:[mb.dataset.bxMail];if(!lotes.length)return;const grupos=lotes.map(lote=>[lote,bajaYaList().filter(x=>(x.loteExcelBaja||('Excel del '+fmt(x.fechaExcelBaja)))===lote)]).filter(([,g])=>g.length);const g=grupos.flatMap(([,x])=>x);const lote=lotes.join(' + ');
   let correo='';try{correo=localStorage.getItem('correoJefe')||''}catch{}
   correo=(prompt('Correo de tu jefe',correo)||'').trim();if(!correo)return;
   try{localStorage.setItem('correoJefe',correo)}catch{}
-  const asunto='Equipos para dar de baja · '+lote;
-  const cuerpo='Hola,\n\nTe adjunto el Excel con los equipos para dar de baja ('+g.length+' equipos):\n\n'+g.map((x,i)=>(i+1)+'. '+(x.etiqueta||'Sin etiqueta')+' · '+(x.equipo||'')).join('\n')+'\n\nUn saludo,\nMiguel';
+  const asunto=grupos.length>1?'Equipos para dar de baja · '+grupos.length+' Excel':'Equipos para dar de baja · '+lote;
+  const cuerpo='Hola,\n\nTe adjunto '+(grupos.length>1?'los '+grupos.length+' Excel':'el Excel')+' con los equipos para dar de baja ('+g.length+' equipos):\n\n'+grupos.map(([k,gg])=>k+' ('+gg.length+' equipos):\n'+gg.map((x,i)=>(i+1)+'. '+(x.etiqueta||'Sin etiqueta')+' · '+(x.equipo||'')).join('\n')).join('\n\n')+'\n\nUn saludo,\nMiguel';
   try{toast('Preparando el Excel para enviar…');await loadX();
    const bin=atob(BAJA_TPL),bytes=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
-   const files=[],partes=Math.ceil(g.length/19);
+   const files=[];
+   for(let gi=0;gi<grupos.length;gi++){const gg=grupos[gi][1],partes=Math.ceil(gg.length/19);
    for(let h=0;h<partes;h++){const wb=new ExcelJS.Workbook();await wb.xlsx.load(bytes.buffer);const ws=wb.worksheets[0];
     ws.pageSetup={...ws.pageSetup,orientation:'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:1};ws.printArea='A1:E55';
-    g.slice(h*19,h*19+19).forEach((i,k)=>{const r=24+k,a=ws.getCell('A'+r);a.value=i.etiqueta||'';a.numFmt='@';ws.getCell('B'+r).value=i.equipo||'';ws.getCell('E'+r).value=1});
+    gg.slice(h*19,h*19+19).forEach((i,k)=>{const r=24+k,a=ws.getCell('A'+r);a.value=i.etiqueta||'';a.numFmt='@';ws.getCell('B'+r).value=i.equipo||'';ws.getCell('E'+r).value=1});
     const buf=await wb.xlsx.writeBuffer();
-    files.push(new File([buf],partes>1?`equipos-baja-${day()}-${h+1}-de-${partes}.xlsx`:`equipos-baja-${day()}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+    files.push(new File([buf],grupos.length>1||partes>1?`equipos-baja-${day()}-${gi+1}${partes>1?'-'+(h+1)+'-de-'+partes:''}.xlsx`:`equipos-baja-${day()}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}}
    let compartido=false;
    if(navigator.canShare&&navigator.canShare({files})){
     try{await navigator.share({files,title:asunto,text:'Para: '+correo+'\n\n'+cuerpo});compartido=true;
-     toast('Elige Gmail y la cuenta tallerrne@gmail.com, pon el correo de tu jefe y envía: el Excel ya va adjunto',8000);
+     toast('Elige Gmail y la cuenta tallerrne@gmail.com, pon el correo de tu jefe y envía: '+(files.length>1?'los '+files.length+' Excel ya van adjuntos':'el Excel ya va adjunto'),8000);
     }catch(e){if(e&&e.name==='AbortError')throw e}
    }
    if(!compartido){
     const url='https://mail.google.com/mail/?authuser=tallerrne%40gmail.com&view=cm&fs=1&to='+encodeURIComponent(correo)+'&su='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
     const w=window.open(url,'_blank');if(!w)location.href=url;
-    toast('Se abre Gmail: adjunta el Excel que ya tienes y envía desde tallerrne@gmail.com',8000);
+    toast('Se abre Gmail: adjunta '+(files.length>1?'los '+files.length+' Excel que ya tienes':'el Excel que ya tienes')+' y envía desde tallerrne@gmail.com',8000);
    }
   }catch(err){if(err&&err.name!=='AbortError')toast('No se ha podido preparar el envío: '+(err&&err.message||err),7000)}
   return}
  const x=e.target.closest('[data-bx]');if(!x)return;
+ if(x.dataset.bx==='lotes-all'){bajaYaList().forEach(i=>loteSel.add(i.loteExcelBaja||('Excel del '+fmt(i.fechaExcelBaja))));est()}
+ if(x.dataset.bx==='lotes-none'){loteSel.clear();est()}
  if(x.dataset.bx==='all'){bajaList().forEach(i=>bajaSel.add(i.id));est()}
  if(x.dataset.bx==='none'){bajaSel.clear();est()}
  if(x.dataset.bx==='crear')crearExcelBajas()};
-$('#est-list').addEventListener('change',e=>{const c=e.target.closest('[data-bsel]');if(!c)return;c.checked?bajaSel.add(c.dataset.bsel):bajaSel.delete(c.dataset.bsel);est()});
+$('#est-list').addEventListener('change',e=>{const l=e.target.closest('[data-lsel]');if(l){l.checked?loteSel.add(l.dataset.lsel):loteSel.delete(l.dataset.lsel);est();return}const c=e.target.closest('[data-bsel]');if(!c)return;c.checked?bajaSel.add(c.dataset.bsel):bajaSel.delete(c.dataset.bsel);est()});
 /* Plantilla «EQUIPOS_LABORATORIO_A_ALMACEN_TECNICO» (hoja de traslado al Almacén R040, destino «Dar de Baja») en base64 */
 const BAJA_TPL=
 'UEsDBBQAAAAIALNUiV2F6+xHOAIAAEQHAAAYAAAAeGwvZHJhd2luZ3MvZHJhd2luZzMueG1s3ZXbjtowEIafoO8Q+X5xEkgLCFhVRVtVWrWI7arXxpkQCx8i'+
